@@ -1,0 +1,50 @@
+name: Build Android APK
+
+# Berjalan otomatis setiap ada perubahan di cabang main,
+# dan bisa dijalankan manual lewat tombol "Run workflow" di tab Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Pasang Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Buat folder android
+        run: flutter create --platforms=android --project-name aplikasi_islami .
+
+      - name: Tambah izin internet
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
+          fi
+          grep -n "INTERNET" "$MANIFEST"
+
+      - name: Unduh paket
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Simpan APK agar bisa diunduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: aplikasi-islami-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
