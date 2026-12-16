@@ -5,6 +5,10 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    # Perubahan isi bacaan/artikel tidak perlu membuat APK baru
+    paths-ignore:
+      - "assets/data/**"
+      - "**.md"
   workflow_dispatch:
 
 jobs:
