@@ -42,11 +42,7 @@ Klik proses yang merah, buka langkah yang bertanda merah, salin pesan error-nya,
 
 ## Mengubah isi bacaan dan artikel
 
-1. Di GitHub, buka `assets/data/bacaan.json` atau `assets/data/artikel.json`.
-2. Klik ikon pensil (**Edit this file**), ubah isinya, lalu **Commit changes**.
-3. APK baru dibuat otomatis. Ambil lagi dari tab **Actions** seperti Langkah 4.
-
-Pastikan format JSON benar sebelum menyimpan (cek di https://jsonlint.com), karena satu koma yang salah bisa membuat build atau aplikasi bermasalah.
+Tidak perlu build APK baru. Cukup edit file di GitHub dan aplikasi mengunduh isi terbaru sendiri. Langkah lengkapnya ada di `PANDUAN_KONTEN_ONLINE.md`.
 
 ## Catatan penting
 
@@ -67,6 +63,10 @@ name: Build Android APK
 on:
   push:
     branches: [main]
+    # Perubahan isi bacaan/artikel tidak perlu membuat APK baru
+    paths-ignore:
+      - "assets/data/**"
+      - "**.md"
   workflow_dispatch:
 
 jobs:

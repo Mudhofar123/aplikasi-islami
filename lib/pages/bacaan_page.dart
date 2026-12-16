@@ -12,82 +12,124 @@ class BacaanPage extends StatefulWidget {
 }
 
 class _BacaanPageState extends State<BacaanPage> {
-  late final Future<List<Bacaan>> _future = DataService.muatBacaan();
+  List<Bacaan>? _daftar;
+  bool _gagal = false;
   String _filter = 'Semua';
+
+  @override
+  void initState() {
+    super.initState();
+    _mulai();
+  }
+
+  Future<void> _mulai() async {
+    try {
+      final lokal = await DataService.muatBacaanLokal();
+      if (!mounted) return;
+      setState(() => _daftar = lokal);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _gagal = true);
+    }
+    await _segarkan(tampilPesan: false);
+  }
+
+  Future<void> _segarkan({required bool tampilPesan}) async {
+    final baru = await DataService.segarkanBacaan();
+    if (!mounted) return;
+    if (baru != null) {
+      setState(() {
+        _daftar = baru;
+        _gagal = false;
+      });
+    }
+    if (tampilPesan) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            baru != null
+                ? 'Bacaan diperbarui.'
+                : 'Sudah yang terbaru (atau tidak ada koneksi internet).',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Bacaan Ibadah')),
-      body: FutureBuilder<List<Bacaan>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Bacaan tidak dapat dimuat. Periksa file assets/data/bacaan.json.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
+      body: _isi(),
+    );
+  }
 
-          final semua = snapshot.data!;
-          final kategori = <String>['Semua', ...{for (final b in semua) b.kategori}];
-          final tampil = _filter == 'Semua'
-              ? semua
-              : semua.where((b) => b.kategori == _filter).toList();
+  Widget _isi() {
+    final semua = _daftar;
+    if (semua == null) {
+      if (_gagal) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Bacaan tidak dapat dimuat. Periksa file bacaan.json.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      }
+      return const Center(child: CircularProgressIndicator());
+    }
 
-          return Column(
-            children: [
-              SizedBox(
-                height: 56,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+    final kategori = <String>['Semua', ...{for (final b in semua) b.kategori}];
+    if (!kategori.contains(_filter)) _filter = 'Semua';
+    final tampil = _filter == 'Semua'
+        ? semua
+        : semua.where((b) => b.kategori == _filter).toList();
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 56,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            itemCount: kategori.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final k = kategori[i];
+              return ChoiceChip(
+                label: Text(k),
+                selected: _filter == k,
+                onSelected: (_) => setState(() => _filter = k),
+              );
+            },
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => _segarkan(tampilPesan: true),
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: tampil.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, i) {
+                final b = tampil[i];
+                return ListTile(
+                  title: Text(b.judul),
+                  subtitle: Text(b.kategori),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => BacaanDetailPage(bacaan: b),
+                    ),
                   ),
-                  itemCount: kategori.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    final k = kategori[i];
-                    return ChoiceChip(
-                      label: Text(k),
-                      selected: _filter == k,
-                      onSelected: (_) => setState(() => _filter = k),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: tampil.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
-                  itemBuilder: (context, i) {
-                    final b = tampil[i];
-                    return ListTile(
-                      title: Text(b.judul),
-                      subtitle: Text(b.kategori),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => BacaanDetailPage(bacaan: b),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

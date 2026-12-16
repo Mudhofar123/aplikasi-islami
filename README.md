@@ -79,6 +79,8 @@ flutter run
 
 ## Cara mengubah isi
 
+> Aplikasi mengambil `bacaan.json` dan `artikel.json` dari GitHub (`Mudhofar123/aplikasi-islami`, cabang `main`), sehingga isi bisa diubah tanpa build APK baru. Lihat `PANDUAN_KONTEN_ONLINE.md`. File di `assets/data/` juga tertanam sebagai cadangan.
+
 ### Menambah bacaan (`assets/data/bacaan.json`)
 
 Salin salah satu blok, ubah isinya, lalu pisahkan antarblok dengan koma:
@@ -125,7 +127,7 @@ Buka `lib/main.dart`, ubah kode warna pada `warnaUtama`.
 ## Memeriksa keabsahan konten (wajib)
 
 - **Teks Arab, Latin, dan terjemah** pada contoh ditulis sebagai bahan awal dan **belum diverifikasi** oleh ahli. Sebelum dirilis, bandingkan dengan mushaf yang sudah ditashih (misalnya Mushaf Standar Indonesia terbitan Kemenag) dan minta ustadz/kiai memeriksanya.
-- **Surat Yasin** pada contoh baru ayat 1–12. Lengkapi sampai ayat 83.
+- **Surat Yasin** sudah memuat ayat 1–83, tetapi belum diperiksa ahli. Periksa setiap ayat dengan teliti.
 - **Susunan bacaan tahlil** berbeda-beda antar daerah dan majelis. Sesuaikan dengan rujukan yang Anda pakai.
 - **Terjemahan** dari Kemenag atau penerbit lain memiliki ketentuan hak cipta. Gunakan yang berlisensi atau tulis/minta terjemahan sendiri.
 - **Artikel**: gunakan tulisan sendiri. Jangan menyalin artikel dari NU Online atau situs lain tanpa izin.

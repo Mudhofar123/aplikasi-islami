@@ -11,73 +11,124 @@ class ArtikelPage extends StatefulWidget {
 }
 
 class _ArtikelPageState extends State<ArtikelPage> {
-  late final Future<List<Artikel>> _future = DataService.muatArtikel();
+  List<Artikel>? _daftar;
+  bool _gagal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _mulai();
+  }
+
+  Future<void> _mulai() async {
+    try {
+      final lokal = await DataService.muatArtikelLokal();
+      if (!mounted) return;
+      setState(() => _daftar = lokal);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _gagal = true);
+    }
+    await _segarkan(tampilPesan: false);
+  }
+
+  Future<void> _segarkan({required bool tampilPesan}) async {
+    final baru = await DataService.segarkanArtikel();
+    if (!mounted) return;
+    if (baru != null) {
+      setState(() {
+        _daftar = baru;
+        _gagal = false;
+      });
+    }
+    if (tampilPesan) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            baru != null
+                ? 'Artikel diperbarui.'
+                : 'Sudah yang terbaru (atau tidak ada koneksi internet).',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('Artikel Keislaman')),
-      body: FutureBuilder<List<Artikel>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Artikel tidak dapat dimuat. Periksa file assets/data/artikel.json.',
-                  textAlign: TextAlign.center,
+      body: _isi(Theme.of(context)),
+    );
+  }
+
+  Widget _isi(ThemeData tema) {
+    final daftar = _daftar;
+    if (daftar == null) {
+      if (_gagal) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Artikel tidak dapat dimuat. Periksa file artikel.json.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        );
+      }
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (daftar.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _segarkan(tampilPesan: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 120),
+            Center(child: Text('Belum ada artikel.')),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _segarkan(tampilPesan: true),
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        itemCount: daftar.length,
+        itemBuilder: (context, i) {
+          final a = daftar[i];
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ArtikelDetailPage(artikel: a),
                 ),
               ),
-            );
-          }
-
-          final daftar = snapshot.data!;
-          if (daftar.isEmpty) {
-            return const Center(child: Text('Belum ada artikel.'));
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: daftar.length,
-            itemBuilder: (context, i) {
-              final a = daftar[i];
-              return Card(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ArtikelDetailPage(artikel: a),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(a.judul, style: tema.textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${a.penulis} • ${a.tanggal}',
+                      style: tema.textTheme.bodySmall,
                     ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(a.judul, style: tema.textTheme.titleMedium),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${a.penulis} • ${a.tanggal}',
-                          style: tema.textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          a.ringkasan,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                    const SizedBox(height: 8),
+                    Text(
+                      a.ringkasan,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
           );
         },
       ),
