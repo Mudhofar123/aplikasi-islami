@@ -45,7 +45,7 @@ jobs:
         run: flutter pub get
 
       - name: Buat ikon aplikasi dari logo
-        run: dart run flutter_launcher_icons
+        run: dart run flutter_launcher_icons -f flutter_launcher_icons-android.yaml
 
       - name: Build APK
         run: flutter build apk --release
@@ -55,4 +55,5 @@ jobs:
         with:
           name: aplikasi-islami-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
 
