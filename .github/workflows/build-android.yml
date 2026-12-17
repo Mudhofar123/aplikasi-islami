@@ -30,8 +30,10 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Buat folder android
-        run: flutter create --platforms=android --project-name aplikasi_islami .
+      # Folder ios ikut dibuat agar alat pembuat ikon tidak error,
+      # apa pun isi pengaturan ikon di repositori. Folder ini tidak ikut dikemas ke APK.
+      - name: Buat folder android dan ios
+        run: flutter create --platforms=android,ios --project-name aplikasi_islami .
 
       - name: Tambah izin internet
         run: |
