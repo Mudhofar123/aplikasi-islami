@@ -47,7 +47,19 @@ jobs:
         run: flutter pub get
 
       - name: Buat ikon aplikasi dari logo
-        run: dart run flutter_launcher_icons -f flutter_launcher_icons-android.yaml
+        run: |
+          # Nama file flutter_launcher_icons-*.yaml dianggap 'flavor' oleh alat ikon,
+          # sehingga ikon salah tempat. Hapus jika ada, lalu pakai pengaturan di bawah.
+          rm -f flutter_launcher_icons-*.yaml
+          cat > ikon/konfigurasi-android.yaml <<'EOF'
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "ikon/icon.png"
+            adaptive_icon_background: "#FFFFFF"
+            adaptive_icon_foreground: "ikon/icon_foreground.png"
+          EOF
+          dart run flutter_launcher_icons -f ikon/konfigurasi-android.yaml
 
       - name: Build APK
         run: flutter build apk --release
