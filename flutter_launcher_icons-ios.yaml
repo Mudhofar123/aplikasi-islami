@@ -1,0 +1,6 @@
+# Konfigurasi ikon untuk build iOS
+flutter_launcher_icons:
+  android: false
+  ios: true
+  image_path: "ikon/icon.png"
+  remove_alpha_ios: true
