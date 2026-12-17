@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'pages/artikel_page.dart';
 import 'pages/bacaan_page.dart';
 import 'pages/jadwal_sholat_page.dart';
+import 'pages/splash_page.dart';
 
 void main() {
   runApp(const AplikasiIslami());
@@ -31,7 +32,8 @@ class AplikasiIslami extends StatelessWidget {
       ),
       // Mengikuti pengaturan terang/gelap di HP pengguna.
       themeMode: ThemeMode.system,
-      home: const HalamanUtama(),
+      // Tampilan awal (logo) dulu, lalu masuk ke menu utama.
+      home: const SplashPage(tujuan: HalamanUtama()),
     );
   }
 }
