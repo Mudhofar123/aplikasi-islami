@@ -35,6 +35,12 @@ jobs:
       - name: Buat folder android dan ios
         run: flutter create --platforms=android,ios --project-name aplikasi_islami .
 
+      - name: Atur nama aplikasi
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="SORBANKU"/' "$MANIFEST"
+          grep -n 'android:label' "$MANIFEST"
+
       - name: Tambah izin internet
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
