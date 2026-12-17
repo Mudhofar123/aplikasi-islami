@@ -1,0 +1,7 @@
+# Konfigurasi ikon untuk build Android
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "ikon/icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "ikon/icon_foreground.png"
