@@ -18,7 +18,7 @@ class AplikasiIslami extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Aplikasi Islami',
+      title: 'SORBANKU',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: warnaUtama,
