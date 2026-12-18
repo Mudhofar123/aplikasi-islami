@@ -145,7 +145,18 @@ class JadwalService {
     }
 
     try {
-      final hasil = await _unduhBulan(kota, tahun, bulan);
+      List<HariJadwal> hasil;
+      try {
+        hasil = await _unduhBulan(kota, tahun, bulan);
+      } catch (e) {
+        // Cadangan: ambil jadwal hari ini saja dengan alamat lama.
+        final sekarang = DateTime.now();
+        if (sekarang.year != tahun || sekarang.month != bulan) {
+          rethrow;
+        }
+        final satu = await _unduhHariIni(kota, tahun, bulan, sekarang.day);
+        return [satu];
+      }
       try {
         await prefs?.setString(
           _kunci(kota, tahun, bulan),
@@ -159,6 +170,43 @@ class JadwalService {
       }
       rethrow;
     }
+  }
+
+  static Future<HariJadwal> _unduhHariIni(
+    String kota,
+    int tahun,
+    int bulan,
+    int hari,
+  ) async {
+    final uri = Uri.https(_host, '/v1/timingsByCity', {
+      'city': kota,
+      'country': 'Indonesia',
+      'method': '20',
+    });
+    final respons = await http.get(uri).timeout(const Duration(seconds: 20));
+    if (respons.statusCode != 200) {
+      throw Exception('Gagal mengambil jadwal (kode ${respons.statusCode})');
+    }
+    final data = (json.decode(utf8.decode(respons.bodyBytes))
+        as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+    final waktu = data['timings'] as Map<String, dynamic>;
+    var zona = zonaKota(kota);
+    final meta = data['meta'];
+    if (meta is Map && meta['timezone'] != null) {
+      zona = meta['timezone'].toString();
+    }
+    return HariJadwal(
+      tahun: tahun,
+      bulan: bulan,
+      hari: hari,
+      subuh: _jam(_ambil(waktu, 'Fajr')),
+      terbit: _jam(_ambil(waktu, 'Sunrise')),
+      dzuhur: _jam(_ambil(waktu, 'Dhuhr')),
+      ashar: _jam(_ambil(waktu, 'Asr')),
+      maghrib: _jam(_ambil(waktu, 'Maghrib')),
+      isya: _jam(_ambil(waktu, 'Isha')),
+      zona: zona,
+    );
   }
 
   static Future<List<HariJadwal>> _unduhBulan(
@@ -184,27 +232,34 @@ class JadwalService {
       throw Exception('Format jadwal tidak dikenali');
     }
 
+    final zonaCadangan = zonaKota(kota);
     final hasil = <HariJadwal>[];
+    var urut = 0;
     for (final item in data) {
+      urut++;
       final m = item as Map<String, dynamic>;
       final waktu = m['timings'] as Map<String, dynamic>;
-      final tanggal = m['date'] as Map<String, dynamic>;
-      final g = tanggal['gregorian'] as Map<String, dynamic>;
-      final gBulan = g['month'] as Map<String, dynamic>;
-      final meta = m['meta'] as Map<String, dynamic>;
 
+      var zona = zonaCadangan;
+      final meta = m['meta'];
+      if (meta is Map && meta['timezone'] != null) {
+        zona = meta['timezone'].toString();
+      }
+
+      // Hari diambil dari urutan data (tanggal 1, 2, 3, ...), sehingga tidak
+      // bergantung pada format tanggal dari API.
       hasil.add(
         HariJadwal(
-          tahun: int.parse(g['year'].toString()),
-          bulan: int.parse(gBulan['number'].toString()),
-          hari: int.parse(g['day'].toString()),
-          subuh: _jam(waktu['Fajr']),
-          terbit: _jam(waktu['Sunrise']),
-          dzuhur: _jam(waktu['Dhuhr']),
-          ashar: _jam(waktu['Asr']),
-          maghrib: _jam(waktu['Maghrib']),
-          isya: _jam(waktu['Isha']),
-          zona: meta['timezone'].toString(),
+          tahun: tahun,
+          bulan: bulan,
+          hari: urut,
+          subuh: _jam(_ambil(waktu, 'Fajr')),
+          terbit: _jam(_ambil(waktu, 'Sunrise')),
+          dzuhur: _jam(_ambil(waktu, 'Dhuhr')),
+          ashar: _jam(_ambil(waktu, 'Asr')),
+          maghrib: _jam(_ambil(waktu, 'Maghrib')),
+          isya: _jam(_ambil(waktu, 'Isha')),
+          zona: zona,
         ),
       );
     }
@@ -213,6 +268,36 @@ class JadwalService {
       throw Exception('Jadwal kosong');
     }
     return hasil;
+  }
+
+  static dynamic _ambil(Map<String, dynamic> waktu, String kunci) {
+    for (final e in waktu.entries) {
+      if (e.key.toLowerCase() == kunci.toLowerCase()) {
+        return e.value;
+      }
+    }
+    throw FormatException('Waktu $kunci tidak ada di data');
+  }
+
+  /// Zona waktu menurut kota, dipakai jika API tidak menyebutkannya.
+  static String zonaKota(String kota) {
+    const wita = [
+      'Makassar',
+      'Manado',
+      'Banjarmasin',
+      'Balikpapan',
+      'Denpasar',
+      'Mataram',
+      'Kupang',
+    ];
+    const wit = ['Jayapura', 'Ambon'];
+    if (wita.contains(kota)) {
+      return 'Asia/Makassar';
+    }
+    if (wit.contains(kota)) {
+      return 'Asia/Jayapura';
+    }
+    return 'Asia/Jakarta';
   }
 
   /// API kadang menulis jam sebagai "04:35 (WIB)". Ambil "04:35" saja.

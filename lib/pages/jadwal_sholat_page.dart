@@ -51,13 +51,13 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
         _jadwal = hasil;
         _memuat = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) {
         return;
       }
       setState(() {
         _pesanError =
-            'Jadwal tidak dapat dimuat. Periksa koneksi internet Anda lalu coba lagi.';
+            'Jadwal tidak dapat dimuat. Periksa koneksi internet Anda lalu coba lagi.\n\nRincian: $e';
         _memuat = false;
       });
     }
