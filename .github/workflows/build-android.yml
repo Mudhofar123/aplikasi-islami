@@ -8,6 +8,7 @@ on:
     # Perubahan isi bacaan/artikel tidak perlu membuat APK baru
     paths-ignore:
       - "assets/data/**"
+      - "assets/images/artikel/**"
       - "**.md"
   workflow_dispatch:
 
@@ -67,6 +68,7 @@ jobs:
         with:
           name: aplikasi-islami-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
 
 
 
