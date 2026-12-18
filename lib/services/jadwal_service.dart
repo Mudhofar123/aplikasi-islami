@@ -94,7 +94,7 @@ class JadwalService {
     tzdata.initializeTimeZones();
   }
 
-  static tz.Location lokasi(String zona) {
+  static tz.Location zonaWaktu(String zona) {
     try {
       return tz.getLocation(zona);
     } catch (_) {
@@ -319,7 +319,7 @@ class JadwalService {
       paksa: paksa,
     );
 
-    final loc = lokasi(daftar.first.zona);
+    final loc = zonaWaktu(daftar.first.zona);
     final w = tz.TZDateTime.now(loc);
     if (w.year != perangkat.year || w.month != perangkat.month) {
       daftar = await ambilBulan(lokasi, w.year, w.month, paksa: paksa);

@@ -244,11 +244,11 @@ class NotifikasiService {
     //    pengingat lama dibiarkan.
     var semua = <HariJadwal>[];
     var mulai = -1;
-    var loc = JadwalService.lokasi('Asia/Jakarta');
+    var loc = JadwalService.zonaWaktu('Asia/Jakarta');
     try {
       final d = DateTime.now();
       var daftar = await JadwalService.ambilBulan(lokasiSaya, d.year, d.month);
-      loc = JadwalService.lokasi(daftar.first.zona);
+      loc = JadwalService.zonaWaktu(daftar.first.zona);
       final w = tz.TZDateTime.now(loc);
       if (w.year != d.year || w.month != d.month) {
         daftar = await JadwalService.ambilBulan(lokasiSaya, w.year, w.month);

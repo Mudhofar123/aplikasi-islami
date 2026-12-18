@@ -298,7 +298,7 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
     if (j == null) {
       return;
     }
-    final w = tz.TZDateTime.now(JadwalService.lokasi(j.hariIni.zona));
+    final w = tz.TZDateTime.now(JadwalService.zonaWaktu(j.hariIni.zona));
     if (w.day != j.hariIni.hari || w.month != j.hariIni.bulan) {
       _muat();
     }
@@ -413,7 +413,7 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
   Widget _isiJadwal(ThemeData tema, JadwalHari j) {
     final warna = tema.colorScheme.onPrimaryContainer;
     final h = j.hariIni;
-    final loc = JadwalService.lokasi(h.zona);
+    final loc = JadwalService.zonaWaktu(h.zona);
     final sekarang = tz.TZDateTime.now(loc);
     final singkat = JadwalService.singkatanZona(h.zona);
 
