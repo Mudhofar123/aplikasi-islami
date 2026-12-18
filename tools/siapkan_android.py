@@ -6,7 +6,7 @@ Dijalankan oleh GitHub Actions setelah `flutter create`, sebelum build:
 
 Yang dilakukan (aman dijalankan berulang kali):
   1. Nama aplikasi menjadi SORBANKU.
-  2. Menambah izin (internet, notifikasi, alarm tepat waktu, dsb.).
+  2. Menambah izin (internet, notifikasi, alarm tepat waktu, lokasi, dsb.).
   3. Mendaftarkan penerima notifikasi terjadwal.
   4. Mengaktifkan "core library desugaring" yang dibutuhkan paket notifikasi.
   5. Menyalin ikon notifikasi dan keep.xml ke android/app/src/main/res.
@@ -27,6 +27,8 @@ IZIN = [
     '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" '
     'android:maxSdkVersion="32"/>',
     '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+    '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>',
+    '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>',
 ]
 
 PENERIMA = """

@@ -9,9 +9,11 @@ import '../services/pengaturan_service.dart';
 import '../services/tanggal.dart';
 import 'bacaan_page.dart';
 import 'jadwal_sholat_page.dart';
+import 'lokasi_ui.dart';
 import 'lainnya_page.dart';
 import 'pencarian_page.dart';
 import 'segera_hadir_page.dart';
+import 'tasbih_page.dart';
 
 class BerandaPage extends StatelessWidget {
   const BerandaPage({super.key});
@@ -27,16 +29,9 @@ class BerandaPage extends StatelessWidget {
 
     final menu = <_ItemMenu>[
       _ItemMenu(
-        'Al-Quran',
-        Icons.menu_book,
-        () => _buka(
-          context,
-          const SegeraHadirPage(
-            judul: 'Al-Quran',
-            ikon: Icons.menu_book,
-            keterangan: 'Al-Quran lengkap sedang dipersiapkan.',
-          ),
-        ),
+        'Tasbih Digital',
+        Icons.touch_app,
+        () => _buka(context, const TasbihPage()),
       ),
       _ItemMenu(
         'Wirid & Doa',
@@ -281,7 +276,7 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
   @override
   void initState() {
     super.initState();
-    PengaturanService.kota.addListener(_muat);
+    PengaturanService.lokasi.addListener(_muat);
     _muat();
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       _periksaGantiHari();
@@ -294,7 +289,7 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
   @override
   void dispose() {
     _timer?.cancel();
-    PengaturanService.kota.removeListener(_muat);
+    PengaturanService.lokasi.removeListener(_muat);
     super.dispose();
   }
 
@@ -310,9 +305,18 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
   }
 
   Future<void> _muat() async {
+    final lokasi = PengaturanService.lokasi.value;
+    if (lokasi == null) {
+      if (mounted) {
+        setState(() {
+          _jadwal = null;
+          _gagal = false;
+        });
+      }
+      return;
+    }
     try {
-      final hasil =
-          await JadwalService.ambilHariIni(PengaturanService.kota.value);
+      final hasil = await JadwalService.ambilHariIni(lokasi);
       if (!mounted) {
         return;
       }
@@ -357,6 +361,10 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final j = _jadwal;
+
+    if (PengaturanService.lokasi.value == null) {
+      return const KartuIzinLokasi();
+    }
 
     Widget isi;
     if (j == null) {
@@ -444,9 +452,13 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
           children: [
             Icon(Icons.location_on, size: 16, color: warna),
             const SizedBox(width: 4),
-            Text(
-              PengaturanService.kota.value,
-              style: tema.textTheme.labelMedium?.copyWith(color: warna),
+            Flexible(
+              child: Text(
+                PengaturanService.lokasi.value?.nama ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.labelMedium?.copyWith(color: warna),
+              ),
             ),
           ],
         ),

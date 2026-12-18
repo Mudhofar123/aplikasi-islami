@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'pengaturan_service.dart';
 import 'tanggal.dart';
 
 /// Urutan nama sholat; sejajar dengan [HariJadwal.waktuSholat].
@@ -112,13 +113,13 @@ class JadwalService {
     }
   }
 
-  static String _kunci(String kota, int tahun, int bulan) =>
-      'jadwal_${kota}_${tahun}_$bulan';
+  static String _kunci(LokasiSholat lokasi, int tahun, int bulan) =>
+      'jadwal2_${lokasi.kunci}_${tahun}_$bulan';
 
   /// Jadwal satu bulan. Memakai salinan di HP jika ada, kecuali [paksa] true.
   /// Jika unduhan gagal tetapi salinan lama ada, salinan lama dipakai.
   static Future<List<HariJadwal>> ambilBulan(
-    String kota,
+    LokasiSholat lokasi,
     int tahun,
     int bulan, {
     bool paksa = false,
@@ -127,7 +128,7 @@ class JadwalService {
     SharedPreferences? prefs;
     try {
       prefs = await SharedPreferences.getInstance();
-      final teks = prefs.getString(_kunci(kota, tahun, bulan));
+      final teks = prefs.getString(_kunci(lokasi, tahun, bulan));
       if (teks != null) {
         final daftar = (json.decode(teks) as List<dynamic>)
             .map((e) => HariJadwal.fromJson(e as Map<String, dynamic>))
@@ -147,19 +148,19 @@ class JadwalService {
     try {
       List<HariJadwal> hasil;
       try {
-        hasil = await _unduhBulan(kota, tahun, bulan);
+        hasil = await _unduhBulan(lokasi, tahun, bulan);
       } catch (e) {
         // Cadangan: ambil jadwal hari ini saja dengan alamat lama.
         final sekarang = DateTime.now();
         if (sekarang.year != tahun || sekarang.month != bulan) {
           rethrow;
         }
-        final satu = await _unduhHariIni(kota, tahun, bulan, sekarang.day);
+        final satu = await _unduhHariIni(lokasi, tahun, bulan, sekarang.day);
         return [satu];
       }
       try {
         await prefs?.setString(
-          _kunci(kota, tahun, bulan),
+          _kunci(lokasi, tahun, bulan),
           json.encode(hasil.map((h) => h.toJson()).toList()),
         );
       } catch (_) {}
@@ -173,16 +174,20 @@ class JadwalService {
   }
 
   static Future<HariJadwal> _unduhHariIni(
-    String kota,
+    LokasiSholat lokasi,
     int tahun,
     int bulan,
     int hari,
   ) async {
-    final uri = Uri.https(_host, '/v1/timingsByCity', {
-      'city': kota,
-      'country': 'Indonesia',
-      'method': '20',
-    });
+    final uri = Uri.https(
+      _host,
+      '/v1/timings/${dua(hari)}-${dua(bulan)}-$tahun',
+      {
+        'latitude': lokasi.lat.toStringAsFixed(4),
+        'longitude': lokasi.lon.toStringAsFixed(4),
+        'method': '20',
+      },
+    );
     final respons = await http.get(uri).timeout(const Duration(seconds: 20));
     if (respons.statusCode != 200) {
       throw Exception('Gagal mengambil jadwal (kode ${respons.statusCode})');
@@ -190,7 +195,7 @@ class JadwalService {
     final data = (json.decode(utf8.decode(respons.bodyBytes))
         as Map<String, dynamic>)['data'] as Map<String, dynamic>;
     final waktu = data['timings'] as Map<String, dynamic>;
-    var zona = zonaKota(kota);
+    var zona = zonaPerkiraan(lokasi);
     final meta = data['meta'];
     if (meta is Map && meta['timezone'] != null) {
       zona = meta['timezone'].toString();
@@ -210,13 +215,13 @@ class JadwalService {
   }
 
   static Future<List<HariJadwal>> _unduhBulan(
-    String kota,
+    LokasiSholat lokasi,
     int tahun,
     int bulan,
   ) async {
-    final uri = Uri.https(_host, '/v1/calendarByCity/$tahun/${dua(bulan)}', {
-      'city': kota,
-      'country': 'Indonesia',
+    final uri = Uri.https(_host, '/v1/calendar/$tahun/${dua(bulan)}', {
+      'latitude': lokasi.lat.toStringAsFixed(4),
+      'longitude': lokasi.lon.toStringAsFixed(4),
       'method': '20',
     });
 
@@ -232,7 +237,7 @@ class JadwalService {
       throw Exception('Format jadwal tidak dikenali');
     }
 
-    final zonaCadangan = zonaKota(kota);
+    final zonaCadangan = zonaPerkiraan(lokasi);
     final hasil = <HariJadwal>[];
     var urut = 0;
     for (final item in data) {
@@ -279,25 +284,16 @@ class JadwalService {
     throw FormatException('Waktu $kunci tidak ada di data');
   }
 
-  /// Zona waktu menurut kota, dipakai jika API tidak menyebutkannya.
-  static String zonaKota(String kota) {
-    const wita = [
-      'Makassar',
-      'Manado',
-      'Banjarmasin',
-      'Balikpapan',
-      'Denpasar',
-      'Mataram',
-      'Kupang',
-    ];
-    const wit = ['Jayapura', 'Ambon'];
-    if (wita.contains(kota)) {
+  /// Perkiraan zona waktu dari koordinat, dipakai hanya jika API tidak
+  /// menyebutkan zona waktu.
+  static String zonaPerkiraan(LokasiSholat lokasi) {
+    if (lokasi.lon < 114.4) {
+      return 'Asia/Jakarta';
+    }
+    if (lokasi.lon < 127.0) {
       return 'Asia/Makassar';
     }
-    if (wit.contains(kota)) {
-      return 'Asia/Jayapura';
-    }
-    return 'Asia/Jakarta';
+    return 'Asia/Jayapura';
   }
 
   /// API kadang menulis jam sebagai "04:35 (WIB)". Ambil "04:35" saja.
@@ -312,12 +308,12 @@ class JadwalService {
 
   /// Jadwal hari ini (menurut zona waktu kota) dan besok.
   static Future<JadwalHari> ambilHariIni(
-    String kota, {
+    LokasiSholat lokasi, {
     bool paksa = false,
   }) async {
     final perangkat = DateTime.now();
     var daftar = await ambilBulan(
-      kota,
+      lokasi,
       perangkat.year,
       perangkat.month,
       paksa: paksa,
@@ -326,7 +322,7 @@ class JadwalService {
     final loc = lokasi(daftar.first.zona);
     final w = tz.TZDateTime.now(loc);
     if (w.year != perangkat.year || w.month != perangkat.month) {
-      daftar = await ambilBulan(kota, w.year, w.month, paksa: paksa);
+      daftar = await ambilBulan(lokasi, w.year, w.month, paksa: paksa);
     }
 
     final idx = daftar.indexWhere(
@@ -344,7 +340,7 @@ class JadwalService {
       try {
         final tahunDepan = w.month == 12 ? w.year + 1 : w.year;
         final bulanDepan = w.month == 12 ? 1 : w.month + 1;
-        final depan = await ambilBulan(kota, tahunDepan, bulanDepan);
+        final depan = await ambilBulan(lokasi, tahunDepan, bulanDepan);
         if (depan.isNotEmpty) {
           besok = depan.first;
         }

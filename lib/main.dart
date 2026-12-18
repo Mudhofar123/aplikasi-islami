@@ -4,9 +4,10 @@ import 'pages/artikel_page.dart';
 import 'pages/beranda_page.dart';
 import 'pages/kalender_page.dart';
 import 'pages/pengaturan_page.dart';
-import 'pages/segera_hadir_page.dart';
+import 'pages/tasbih_page.dart';
 import 'pages/splash_page.dart';
 import 'services/jadwal_service.dart';
+import 'services/lokasi_service.dart';
 import 'services/notifikasi_service.dart';
 import 'services/pengaturan_service.dart';
 
@@ -19,11 +20,28 @@ Future<void> main() async {
   } catch (_) {
     // Aplikasi tetap jalan walau notifikasi gagal disiapkan.
   }
-  PengaturanService.kota.addListener(() {
+  PengaturanService.lokasi.addListener(() {
     NotifikasiService.jadwalkanUlang();
   });
   runApp(const AplikasiIslami());
-  NotifikasiService.jadwalkanUlang();
+  segarkanLokasiDanPengingat();
+}
+
+DateTime? _terakhirSegarkan;
+
+/// Memeriksa apakah HP berpindah tempat (jika izin lokasi sudah ada) dan
+/// menjadwalkan ulang pengingat sholat. Dibatasi agar tidak terlalu sering.
+Future<void> segarkanLokasiDanPengingat() async {
+  final sekarang = DateTime.now();
+  final terakhir = _terakhirSegarkan;
+  if (terakhir != null && sekarang.difference(terakhir).inMinutes < 10) {
+    return;
+  }
+  _terakhirSegarkan = sekarang;
+  try {
+    await LokasiService.perbarui(tanya: false);
+  } catch (_) {}
+  await NotifikasiService.jadwalkanUlang();
 }
 
 class AplikasiIslami extends StatelessWidget {
@@ -62,16 +80,32 @@ class HalamanUtama extends StatefulWidget {
   State<HalamanUtama> createState() => _HalamanUtamaState();
 }
 
-class _HalamanUtamaState extends State<HalamanUtama> {
+class _HalamanUtamaState extends State<HalamanUtama>
+    with WidgetsBindingObserver {
   int _tabAktif = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      segarkanLokasiDanPengingat();
+    }
+  }
 
   final List<Widget> _halaman = const [
     BerandaPage(),
-    SegeraHadirPage(
-      judul: 'Al-Quran',
-      ikon: Icons.menu_book,
-      keterangan: 'Al-Quran lengkap sedang dipersiapkan.',
-    ),
+    TasbihPage(),
     ArtikelPage(),
     KalenderPage(),
     PengaturanPage(),
@@ -91,9 +125,9 @@ class _HalamanUtamaState extends State<HalamanUtama> {
             label: 'Beranda',
           ),
           NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Al-Quran',
+            icon: Icon(Icons.touch_app_outlined),
+            selectedIcon: Icon(Icons.touch_app),
+            label: 'Tasbih',
           ),
           NavigationDestination(
             icon: Icon(Icons.article_outlined),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../services/jadwal_service.dart';
+import '../services/lokasi_service.dart';
 import '../services/notifikasi_service.dart';
 import '../services/pengaturan_service.dart';
+import 'lokasi_ui.dart';
 
 class PengaturanPage extends StatefulWidget {
   const PengaturanPage({super.key});
@@ -114,27 +116,47 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 if (n.aktif) ..._pengaturanPengingat(tema, n),
                 const Divider(),
                 _judul(tema, 'Lokasi'),
-                ValueListenableBuilder<String>(
-                  valueListenable: PengaturanService.kota,
-                  builder: (context, kota, _) {
+                ValueListenableBuilder<LokasiSholat?>(
+                  valueListenable: PengaturanService.lokasi,
+                  builder: (context, lokasi, _) {
                     return ListTile(
                       leading: const Icon(Icons.location_on),
-                      title: const Text('Kota untuk jadwal sholat'),
-                      trailing: DropdownButton<String>(
-                        value: daftarKota.contains(kota) ? kota : null,
-                        items: daftarKota
-                            .map(
-                              (k) => DropdownMenuItem(value: k, child: Text(k)),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) {
-                            PengaturanService.setKota(v);
+                      title: Text(lokasi?.nama ?? 'Belum diatur'),
+                      subtitle: Text(
+                        lokasi == null
+                            ? 'Izinkan lokasi untuk jadwal sholat'
+                            : 'Koordinat ${lokasi.koordinat}',
+                      ),
+                      trailing: ValueListenableBuilder<bool>(
+                        valueListenable: LokasiService.sedangMencari,
+                        builder: (context, mencari, _) {
+                          if (mencari) {
+                            return const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            );
                           }
+                          return IconButton(
+                            tooltip: 'Perbarui lokasi saya',
+                            icon: const Icon(Icons.my_location),
+                            onPressed: () => cariLokasiDenganPesan(context),
+                          );
                         },
                       ),
                     );
                   },
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'Jadwal sholat mengikuti lokasi HP dan diperbarui otomatis '
+                    'saat Anda berpindah tempat (jarak lebih dari 3 km) ketika '
+                    'aplikasi dibuka. Koordinat dikirim ke layanan jadwal '
+                    '(Aladhan) dan nama tempat dicari lewat OpenStreetMap; '
+                    'tidak ada data yang disimpan di server SORBANKU.',
+                    style: tema.textTheme.bodySmall,
+                  ),
                 ),
                 const Divider(),
                 _judul(tema, 'Kalender'),

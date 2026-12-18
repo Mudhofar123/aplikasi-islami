@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../services/hijri_service.dart';
+import '../services/lokasi_service.dart';
 import '../services/jadwal_service.dart';
 import '../services/pengaturan_service.dart';
 import '../services/tanggal.dart';
+import 'lokasi_ui.dart';
 
 class JadwalSholatPage extends StatefulWidget {
   const JadwalSholatPage({super.key});
@@ -20,30 +22,36 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
   @override
   void initState() {
     super.initState();
-    PengaturanService.kota.addListener(_kotaBerubah);
+    PengaturanService.lokasi.addListener(_lokasiBerubah);
     _muat();
   }
 
   @override
   void dispose() {
-    PengaturanService.kota.removeListener(_kotaBerubah);
+    PengaturanService.lokasi.removeListener(_lokasiBerubah);
     super.dispose();
   }
 
-  void _kotaBerubah() {
+  void _lokasiBerubah() {
     _muat();
   }
 
   Future<void> _muat({bool paksa = false}) async {
+    final lokasi = PengaturanService.lokasi.value;
+    if (lokasi == null) {
+      setState(() {
+        _jadwal = null;
+        _memuat = false;
+        _pesanError = null;
+      });
+      return;
+    }
     setState(() {
       _memuat = true;
       _pesanError = null;
     });
     try {
-      final hasil = await JadwalService.ambilHariIni(
-        PengaturanService.kota.value,
-        paksa: paksa,
-      );
+      final hasil = await JadwalService.ambilHariIni(lokasi, paksa: paksa);
       if (!mounted) {
         return;
       }
@@ -63,13 +71,6 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
     }
   }
 
-  Future<void> _gantiKota(String? kota) async {
-    if (kota == null || kota == PengaturanService.kota.value) {
-      return;
-    }
-    await PengaturanService.setKota(kota);
-  }
-
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -82,37 +83,40 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Icon(Icons.location_on, color: tema.colorScheme.primary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ValueListenableBuilder<String>(
-                        valueListenable: PengaturanService.kota,
-                        builder: (context, kota, _) {
-                          return DropdownButton<String>(
-                            isExpanded: true,
-                            underline: const SizedBox.shrink(),
-                            value: daftarKota.contains(kota) ? kota : null,
-                            items: daftarKota
-                                .map(
-                                  (k) => DropdownMenuItem(
-                                    value: k,
-                                    child: Text(k),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: _gantiKota,
-                          );
-                        },
-                      ),
+            ValueListenableBuilder<LokasiSholat?>(
+              valueListenable: PengaturanService.lokasi,
+              builder: (context, lokasi, _) {
+                if (lokasi == null) {
+                  return const KartuIzinLokasi();
+                }
+                return Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.location_on,
+                      color: tema.colorScheme.primary,
                     ),
-                  ],
-                ),
-              ),
+                    title: Text(lokasi.nama),
+                    subtitle: const Text('Lokasi HP Anda'),
+                    trailing: ValueListenableBuilder<bool>(
+                      valueListenable: LokasiService.sedangMencari,
+                      builder: (context, mencari, _) {
+                        if (mencari) {
+                          return const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          );
+                        }
+                        return IconButton(
+                          tooltip: 'Perbarui lokasi',
+                          icon: const Icon(Icons.my_location),
+                          onPressed: () => cariLokasiDenganPesan(context),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 12),
             _isi(tema),
@@ -123,6 +127,9 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
   }
 
   Widget _isi(ThemeData tema) {
+    if (PengaturanService.lokasi.value == null) {
+      return const SizedBox.shrink();
+    }
     if (_memuat && _jadwal == null) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 64),
@@ -224,8 +231,8 @@ class _JadwalSholatPageState extends State<JadwalSholatPage> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Sumber: Aladhan API (metode Kemenag RI). Waktu mengikuti zona waktu '
-          'kota yang dipilih. Tarik ke bawah untuk memuat ulang. '
+          'Sumber: Aladhan API (metode Kemenag RI). Waktu dihitung dari lokasi '
+          'HP dan mengikuti zona waktunya. Tarik ke bawah untuk memuat ulang. '
           'Atur pengingat sholat di menu Pengaturan.',
           style: tema.textTheme.bodySmall,
           textAlign: TextAlign.center,

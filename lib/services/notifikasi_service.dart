@@ -231,7 +231,14 @@ class NotifikasiService {
   }
 
   static Future<HasilJadwal> _susun(PengaturanNotif n) async {
-    final kota = PengaturanService.kota.value;
+    final lokasiSaya = PengaturanService.lokasi.value;
+    if (lokasiSaya == null) {
+      return const HasilJadwal(
+        0,
+        'Lokasi belum diatur. Izinkan lokasi di menu Pengaturan.',
+      );
+    }
+    final nama = lokasiSaya.nama;
 
     // 1. Ambil jadwal dulu. Jika gagal (misalnya tanpa internet),
     //    pengingat lama dibiarkan.
@@ -240,18 +247,18 @@ class NotifikasiService {
     var loc = JadwalService.lokasi('Asia/Jakarta');
     try {
       final d = DateTime.now();
-      var daftar = await JadwalService.ambilBulan(kota, d.year, d.month);
+      var daftar = await JadwalService.ambilBulan(lokasiSaya, d.year, d.month);
       loc = JadwalService.lokasi(daftar.first.zona);
       final w = tz.TZDateTime.now(loc);
       if (w.year != d.year || w.month != d.month) {
-        daftar = await JadwalService.ambilBulan(kota, w.year, w.month);
+        daftar = await JadwalService.ambilBulan(lokasiSaya, w.year, w.month);
       }
       semua = <HariJadwal>[...daftar];
       try {
         final tahunDepan = w.month == 12 ? w.year + 1 : w.year;
         final bulanDepan = w.month == 12 ? 1 : w.month + 1;
         semua.addAll(
-          await JadwalService.ambilBulan(kota, tahunDepan, bulanDepan),
+          await JadwalService.ambilBulan(lokasiSaya, tahunDepan, bulanDepan),
         );
       } catch (_) {}
       mulai = semua.indexWhere(
@@ -299,15 +306,13 @@ class NotifikasiService {
           continue;
         }
 
-        final nama = namaSholat[s];
+        final sholat = namaSholat[s];
         final judul = n.menitSebelum == 0
-            ? 'Waktunya Sholat $nama'
-            : 'Sholat $nama ${n.menitSebelum} menit lagi';
+            ? 'Waktunya Sholat $sholat'
+            : 'Sholat $sholat ${n.menitSebelum} menit lagi';
         final isi = n.menitSebelum == 0
-            ? 'Pukul ${dua(jam)}:${dua(menit)} untuk wilayah $kota '
-                'dan sekitarnya.'
-            : 'Masuk waktu pukul ${dua(jam)}:${dua(menit)} '
-                '($kota dan sekitarnya).';
+            ? 'Pukul ${dua(jam)}:${dua(menit)} untuk wilayah $nama.'
+            : 'Masuk waktu pukul ${dua(jam)}:${dua(menit)} ($nama).';
         final id = 1000 + i * 10 + s;
 
         try {

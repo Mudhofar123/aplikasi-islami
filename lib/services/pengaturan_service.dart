@@ -1,39 +1,37 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Daftar kota yang bisa dipilih. Tambahkan kota lain di sini jika perlu.
-const List<String> daftarKota = [
-  'Jakarta',
-  'Bandung',
-  'Semarang',
-  'Yogyakarta',
-  'Surakarta',
-  'Surabaya',
-  'Malang',
-  'Cirebon',
-  'Bogor',
-  'Medan',
-  'Banda Aceh',
-  'Padang',
-  'Pekanbaru',
-  'Palembang',
-  'Bandar Lampung',
-  'Pontianak',
-  'Banjarmasin',
-  'Balikpapan',
-  'Makassar',
-  'Manado',
-  'Denpasar',
-  'Mataram',
-  'Kupang',
-  'Ambon',
-  'Jayapura',
-];
+/// Lokasi yang dipakai untuk menghitung jadwal sholat.
+class LokasiSholat {
+  final String nama;
+  final double lat;
+  final double lon;
+
+  const LokasiSholat(this.nama, this.lat, this.lon);
+
+  /// Kunci untuk menyimpan jadwal di HP (ketelitian sekitar 1 km).
+  String get kunci => '${lat.toStringAsFixed(2)}_${lon.toStringAsFixed(2)}';
+
+  String get koordinat => '${lat.toStringAsFixed(4)}, ${lon.toStringAsFixed(4)}';
+
+  Map<String, dynamic> toJson() => {'n': nama, 'la': lat, 'lo': lon};
+
+  factory LokasiSholat.fromJson(Map<String, dynamic> j) {
+    return LokasiSholat(
+      j['n'].toString(),
+      (j['la'] as num).toDouble(),
+      (j['lo'] as num).toDouble(),
+    );
+  }
+}
 
 /// Pengaturan umum yang dipakai beberapa halaman sekaligus.
 class PengaturanService {
-  /// Kota aktif untuk jadwal sholat dan pengingat.
-  static final ValueNotifier<String> kota = ValueNotifier<String>('Jakarta');
+  /// Lokasi HP untuk jadwal sholat dan pengingat. Null = belum diatur.
+  static final ValueNotifier<LokasiSholat?> lokasi =
+      ValueNotifier<LokasiSholat?>(null);
 
   /// Koreksi tanggal Hijriah dalam hari (-2 sampai +2).
   static final ValueNotifier<int> koreksiHijriah = ValueNotifier<int>(0);
@@ -41,9 +39,14 @@ class PengaturanService {
   static Future<void> muat() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final tersimpan = prefs.getString('kota');
-      if (tersimpan != null && daftarKota.contains(tersimpan)) {
-        kota.value = tersimpan;
+      final teks = prefs.getString('lokasi');
+      if (teks != null) {
+        try {
+          lokasi.value =
+              LokasiSholat.fromJson(json.decode(teks) as Map<String, dynamic>);
+        } catch (_) {
+          lokasi.value = null;
+        }
       }
       var k = prefs.getInt('koreksi_hijriah') ?? 0;
       if (k < -2) {
@@ -58,14 +61,11 @@ class PengaturanService {
     }
   }
 
-  static Future<void> setKota(String nilai) async {
-    if (!daftarKota.contains(nilai)) {
-      return;
-    }
-    kota.value = nilai;
+  static Future<void> setLokasi(LokasiSholat nilai) async {
+    lokasi.value = nilai;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('kota', nilai);
+      await prefs.setString('lokasi', json.encode(nilai.toJson()));
     } catch (_) {}
   }
 

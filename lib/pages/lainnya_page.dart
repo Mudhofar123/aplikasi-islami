@@ -55,8 +55,7 @@ class LainnyaPage extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Fitur yang akan datang: Al-Quran lengkap, arah kiblat, '
-              'serta zakat dan sedekah.',
+              'Fitur yang akan datang: arah kiblat serta zakat dan sedekah.',
             ),
           ),
         ],
