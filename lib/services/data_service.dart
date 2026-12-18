@@ -11,6 +11,23 @@ import '../models.dart';
 const String alamatKonten =
     'https://raw.githubusercontent.com/Mudhofar123/aplikasi-islami/main/assets/data/';
 
+/// Alamat folder gambar artikel di GitHub. Isi kolom "gambar" di artikel.json
+/// dengan nama file di folder ini (atau alamat lengkap https://...).
+const String alamatGambarArtikel =
+    'https://raw.githubusercontent.com/Mudhofar123/aplikasi-islami/main/assets/images/artikel/';
+
+/// Mengubah isi kolom "gambar" menjadi alamat lengkap (atau null jika kosong).
+String? alamatGambar(String gambar) {
+  final g = gambar.trim();
+  if (g.isEmpty) {
+    return null;
+  }
+  if (g.startsWith('http://') || g.startsWith('https://')) {
+    return g;
+  }
+  return '$alamatGambarArtikel${Uri.encodeComponent(g)}';
+}
+
 const String _fileBacaan = 'bacaan.json';
 const String _fileArtikel = 'artikel.json';
 

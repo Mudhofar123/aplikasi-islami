@@ -40,6 +40,9 @@ class Artikel {
   final String ringkasan;
   final String isi;
 
+  /// Nama file gambar (opsional), misalnya "kegiatan1.jpg".
+  final String gambar;
+
   const Artikel({
     required this.id,
     required this.judul,
@@ -47,6 +50,7 @@ class Artikel {
     required this.tanggal,
     required this.ringkasan,
     required this.isi,
+    this.gambar = '',
   });
 
   factory Artikel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +61,7 @@ class Artikel {
       tanggal: json['tanggal'] as String,
       ringkasan: json['ringkasan'] as String,
       isi: json['isi'] as String,
+      gambar: ((json['gambar'] as String?) ?? '').trim(),
     );
   }
 }

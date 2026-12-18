@@ -113,6 +113,29 @@ class _ArtikelPageState extends State<ArtikelPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (alamatGambar(a.gambar) != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          alamatGambar(a.gambar)!,
+                          height: 160,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) =>
+                              const SizedBox.shrink(),
+                          loadingBuilder: (context, child, progres) {
+                            if (progres == null) {
+                              return child;
+                            }
+                            return const SizedBox(
+                              height: 160,
+                              child: Center(child: CircularProgressIndicator()),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     Text(a.judul, style: tema.textTheme.titleMedium),
                     const SizedBox(height: 6),
                     Text(
@@ -156,6 +179,27 @@ class ArtikelDetailPage extends StatelessWidget {
             '${artikel.penulis} • ${artikel.tanggal}',
             style: tema.textTheme.bodySmall,
           ),
+          if (alamatGambar(artikel.gambar) != null) ...[
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                alamatGambar(artikel.gambar)!,
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+                errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+                loadingBuilder: (context, child, progres) {
+                  if (progres == null) {
+                    return child;
+                  }
+                  return const SizedBox(
+                    height: 180,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                },
+              ),
+            ),
+          ],
           const Divider(height: 32),
           SelectableText(
             artikel.isi,
