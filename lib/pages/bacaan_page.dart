@@ -5,7 +5,22 @@ import '../models.dart';
 import '../services/data_service.dart';
 
 class BacaanPage extends StatefulWidget {
-  const BacaanPage({super.key});
+  /// Judul di bagian atas halaman.
+  final String judul;
+
+  /// Jika diisi, hanya bacaan yang kategori/judulnya memuat salah satu kata
+  /// ini (huruf besar/kecil diabaikan) yang ditampilkan.
+  final List<String>? kataKunciKategori;
+
+  /// Pesan jika tidak ada bacaan yang cocok.
+  final String pesanKosong;
+
+  const BacaanPage({
+    super.key,
+    this.judul = 'Bacaan Ibadah',
+    this.kataKunciKategori,
+    this.pesanKosong = 'Belum ada bacaan di bagian ini.',
+  });
 
   @override
   State<BacaanPage> createState() => _BacaanPageState();
@@ -59,14 +74,14 @@ class _BacaanPageState extends State<BacaanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bacaan Ibadah')),
+      appBar: AppBar(title: Text(widget.judul)),
       body: _isi(),
     );
   }
 
   Widget _isi() {
-    final semua = _daftar;
-    if (semua == null) {
+    final seluruh = _daftar;
+    if (seluruh == null) {
       if (_gagal) {
         return const Center(
           child: Padding(
@@ -79,6 +94,30 @@ class _BacaanPageState extends State<BacaanPage> {
         );
       }
       return const Center(child: CircularProgressIndicator());
+    }
+
+    final kunci = widget.kataKunciKategori;
+    final semua = kunci == null
+        ? seluruh
+        : seluruh.where((b) {
+            final teks = '${b.kategori} ${b.judul}'.toLowerCase();
+            return kunci.any((k) => teks.contains(k.toLowerCase()));
+          }).toList();
+
+    if (semua.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _segarkan(tampilPesan: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(32),
+          children: [
+            const SizedBox(height: 80),
+            const Icon(Icons.menu_book_outlined, size: 56),
+            const SizedBox(height: 16),
+            Text(widget.pesanKosong, textAlign: TextAlign.center),
+          ],
+        ),
+      );
     }
 
     final kategori = <String>['Semua', ...{for (final b in semua) b.kategori}];

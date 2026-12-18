@@ -1,12 +1,29 @@
 import 'package:flutter/material.dart';
 
 import 'pages/artikel_page.dart';
-import 'pages/bacaan_page.dart';
-import 'pages/jadwal_sholat_page.dart';
+import 'pages/beranda_page.dart';
+import 'pages/kalender_page.dart';
+import 'pages/pengaturan_page.dart';
+import 'pages/segera_hadir_page.dart';
 import 'pages/splash_page.dart';
+import 'services/jadwal_service.dart';
+import 'services/notifikasi_service.dart';
+import 'services/pengaturan_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  JadwalService.siapkanZona();
+  await PengaturanService.muat();
+  try {
+    await NotifikasiService.init();
+  } catch (_) {
+    // Aplikasi tetap jalan walau notifikasi gagal disiapkan.
+  }
+  PengaturanService.kota.addListener(() {
+    NotifikasiService.jadwalkanUlang();
+  });
   runApp(const AplikasiIslami());
+  NotifikasiService.jadwalkanUlang();
 }
 
 class AplikasiIslami extends StatelessWidget {
@@ -49,9 +66,15 @@ class _HalamanUtamaState extends State<HalamanUtama> {
   int _tabAktif = 0;
 
   final List<Widget> _halaman = const [
-    JadwalSholatPage(),
-    BacaanPage(),
+    BerandaPage(),
+    SegeraHadirPage(
+      judul: 'Al-Quran',
+      ikon: Icons.menu_book,
+      keterangan: 'Al-Quran lengkap sedang dipersiapkan.',
+    ),
     ArtikelPage(),
+    KalenderPage(),
+    PengaturanPage(),
   ];
 
   @override
@@ -63,19 +86,29 @@ class _HalamanUtamaState extends State<HalamanUtama> {
         onDestinationSelected: (index) => setState(() => _tabAktif = index),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.access_time),
-            selectedIcon: Icon(Icons.access_time_filled),
-            label: 'Jadwal Sholat',
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Beranda',
           ),
           NavigationDestination(
             icon: Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book),
-            label: 'Bacaan',
+            label: 'Al-Quran',
           ),
           NavigationDestination(
             icon: Icon(Icons.article_outlined),
             selectedIcon: Icon(Icons.article),
             label: 'Artikel',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'Kalender',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Pengaturan',
           ),
         ],
       ),

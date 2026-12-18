@@ -1,0 +1,276 @@
+import 'package:flutter/material.dart';
+
+import '../services/jadwal_service.dart';
+import '../services/notifikasi_service.dart';
+import '../services/pengaturan_service.dart';
+
+class PengaturanPage extends StatefulWidget {
+  const PengaturanPage({super.key});
+
+  @override
+  State<PengaturanPage> createState() => _PengaturanPageState();
+}
+
+class _PengaturanPageState extends State<PengaturanPage> {
+  PengaturanNotif? _notif;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    final n = await NotifikasiService.muatPengaturan();
+    if (!mounted) {
+      return;
+    }
+    setState(() => _notif = n);
+    NotifikasiService.muatRingkasan();
+  }
+
+  void _pesan(String teks) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
+  }
+
+  Future<void> _simpan(PengaturanNotif baru) async {
+    setState(() => _notif = baru);
+    await NotifikasiService.simpanPengaturan(baru);
+    await NotifikasiService.jadwalkanUlang();
+  }
+
+  Future<void> _gantiAktif(bool nilai) async {
+    final n = _notif;
+    if (n == null) {
+      return;
+    }
+    if (nilai) {
+      final boleh = await NotifikasiService.mintaIzin();
+      if (!mounted) {
+        return;
+      }
+      if (!boleh) {
+        _pesan(
+          'Izin notifikasi ditolak. Aktifkan izin notifikasi untuk SORBANKU '
+          'di pengaturan HP.',
+        );
+        return;
+      }
+    }
+    await _simpan(n.salin(aktif: nilai));
+  }
+
+  Future<void> _gantiSholat(int i, bool nilai) async {
+    final n = _notif;
+    if (n == null) {
+      return;
+    }
+    final daftar = List<bool>.from(n.sholat);
+    daftar[i] = nilai;
+    await _simpan(n.salin(sholat: daftar));
+  }
+
+  Future<void> _gantiMenit(int? nilai) async {
+    final n = _notif;
+    if (n == null || nilai == null) {
+      return;
+    }
+    await _simpan(n.salin(menitSebelum: nilai));
+  }
+
+  Future<void> _ujiCoba() async {
+    final ok = await NotifikasiService.kirimUjiCoba();
+    if (!mounted) {
+      return;
+    }
+    _pesan(
+      ok
+          ? 'Notifikasi uji dikirim.'
+          : 'Notifikasi tidak bisa dikirim. Periksa izin notifikasi.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final n = _notif;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pengaturan')),
+      body: n == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                _judul(tema, 'Pengingat waktu sholat'),
+                SwitchListTile(
+                  title: const Text('Aktifkan pengingat'),
+                  subtitle: const Text(
+                    'Notifikasi saat masuk waktu sholat',
+                  ),
+                  value: n.aktif,
+                  onChanged: _gantiAktif,
+                ),
+                if (n.aktif) ..._pengaturanPengingat(tema, n),
+                const Divider(),
+                _judul(tema, 'Lokasi'),
+                ValueListenableBuilder<String>(
+                  valueListenable: PengaturanService.kota,
+                  builder: (context, kota, _) {
+                    return ListTile(
+                      leading: const Icon(Icons.location_on),
+                      title: const Text('Kota untuk jadwal sholat'),
+                      trailing: DropdownButton<String>(
+                        value: daftarKota.contains(kota) ? kota : null,
+                        items: daftarKota
+                            .map(
+                              (k) => DropdownMenuItem(value: k, child: Text(k)),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            PengaturanService.setKota(v);
+                          }
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                _judul(tema, 'Kalender'),
+                ValueListenableBuilder<int>(
+                  valueListenable: PengaturanService.koreksiHijriah,
+                  builder: (context, k, _) {
+                    return ListTile(
+                      leading: const Icon(Icons.calendar_month),
+                      title: const Text('Koreksi tanggal Hijriah'),
+                      subtitle: const Text(
+                        'Sesuaikan jika berbeda dengan penetapan setempat',
+                      ),
+                      trailing: DropdownButton<int>(
+                        value: k,
+                        items: const [
+                          DropdownMenuItem(value: -2, child: Text('-2 hari')),
+                          DropdownMenuItem(value: -1, child: Text('-1 hari')),
+                          DropdownMenuItem(value: 0, child: Text('Normal')),
+                          DropdownMenuItem(value: 1, child: Text('+1 hari')),
+                          DropdownMenuItem(value: 2, child: Text('+2 hari')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) {
+                            PengaturanService.setKoreksiHijriah(v);
+                          }
+                        },
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
+                _judul(tema, 'Tentang'),
+                ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: const Text('Tentang SORBANKU'),
+                  subtitle: const Text('Ansor Ranting Kunir'),
+                  onTap: () => showAboutDialog(
+                    context: context,
+                    applicationName: 'SORBANKU',
+                    applicationVersion: '1.1.0',
+                    children: const [
+                      Text(
+                        'Aplikasi keislaman milik Ansor Ranting Kunir. '
+                        'Jadwal sholat memakai metode Kemenag RI.',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _judul(ThemeData tema, String teks) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        teks,
+        style: tema.textTheme.titleSmall?.copyWith(
+          color: tema.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _pengaturanPengingat(ThemeData tema, PengaturanNotif n) {
+    return [
+      for (var i = 0; i < 5; i++)
+        SwitchListTile(
+          title: Text(namaSholat[i]),
+          value: n.sholat[i],
+          onChanged: (v) => _gantiSholat(i, v),
+        ),
+      ListTile(
+        title: const Text('Waktu pengingat'),
+        trailing: DropdownButton<int>(
+          value: n.menitSebelum,
+          items: [
+            for (final m in PengaturanNotif.pilihanMenit)
+              DropdownMenuItem(
+                value: m,
+                child: Text(m == 0 ? 'Tepat waktu' : '$m menit sebelum'),
+              ),
+          ],
+          onChanged: _gantiMenit,
+        ),
+      ),
+      ValueListenableBuilder<String>(
+        valueListenable: NotifikasiService.status,
+        builder: (context, teks, _) {
+          if (teks.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Text(teks, style: tema.textTheme.bodySmall),
+          );
+        },
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () async {
+                await NotifikasiService.jadwalkanUlang();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Perbarui sekarang'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _ujiCoba,
+              icon: const Icon(Icons.notifications_active),
+              label: const Text('Uji notifikasi'),
+            ),
+          ],
+        ),
+      ),
+      Card(
+        margin: const EdgeInsets.all(16),
+        color: tema.colorScheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Pengingat dijadwalkan untuk 12 hari ke depan setiap aplikasi '
+            'dibuka, jadi buka SORBANKU minimal beberapa hari sekali. '
+            'Suara memakai nada notifikasi bawaan HP (bukan suara adzan). '
+            'Jika pengingat tidak berbunyi, di pengaturan HP ubah baterai '
+            'SORBANKU menjadi "Tanpa batasan" dan izinkan "Mulai otomatis" '
+            '(terutama di Xiaomi, Oppo, Vivo, dan Samsung).',
+            style: tema.textTheme.bodySmall,
+          ),
+        ),
+      ),
+    ];
+  }
+}
