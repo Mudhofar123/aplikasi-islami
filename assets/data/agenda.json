@@ -1,0 +1,26 @@
+[
+  {
+    "id": "agenda-contoh-1",
+    "judul": "CONTOH - Rutinan Ansor Ranting Kunir",
+    "tanggal": "2026-12-26",
+    "waktu": "19.30 WIB - selesai",
+    "tempat": "Musholla/Masjid (ganti dengan tempat sebenarnya)",
+    "deskripsi": "Ini hanya agenda contoh. Ganti dengan agenda Anda di file assets/data/agenda.json.\n\nAcara: pembacaan Yasin dan tahlil, dilanjutkan pengajian dan diskusi."
+  },
+  {
+    "id": "agenda-contoh-2",
+    "judul": "CONTOH - Kerja Bakti Lingkungan",
+    "tanggal": "2027-01-03",
+    "waktu": "07.00 WIB",
+    "tempat": "Balai desa (ganti dengan tempat sebenarnya)",
+    "deskripsi": "Ini hanya agenda contoh. Hapus atau ganti dengan agenda sebenarnya."
+  },
+  {
+    "id": "agenda-contoh-3",
+    "judul": "CONTOH - Pengajian Akhir Tahun (sudah lewat)",
+    "tanggal": "2026-12-12",
+    "waktu": "20.00 WIB",
+    "tempat": "Masjid (contoh)",
+    "deskripsi": "Contoh agenda yang sudah lewat; otomatis masuk bagian 'Sudah lewat'."
+  }
+]

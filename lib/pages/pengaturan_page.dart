@@ -196,7 +196,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: 'SORBANKU',
-                    applicationVersion: '1.1.0',
+                    applicationVersion: '1.3.0',
                     children: const [
                       Text(
                         'Aplikasi keislaman milik Ansor Ranting Kunir. '

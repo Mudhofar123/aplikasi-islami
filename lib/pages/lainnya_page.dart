@@ -35,6 +35,20 @@ class LainnyaPage extends StatelessWidget {
               ),
             ),
           ),
+          ListTile(
+            leading: const Icon(Icons.volunteer_activism),
+            title: const Text('Zakat & Sedekah'),
+            subtitle: const Text('Segera hadir'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const SegeraHadirPage(
+                  judul: 'Zakat & Sedekah',
+                  ikon: Icons.volunteer_activism,
+                  keterangan: 'Informasi zakat dan sedekah sedang dipersiapkan.',
+                ),
+              ),
+            ),
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.info_outline),
@@ -43,11 +57,12 @@ class LainnyaPage extends StatelessWidget {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: 'SORBANKU',
-              applicationVersion: '1.1.0',
+              applicationVersion: '1.3.0',
               children: const [
                 Text(
                   'Aplikasi keislaman milik Ansor Ranting Kunir: bacaan '
-                  'ibadah, artikel, jadwal sholat, dan kalender Hijriah.',
+                  'ibadah, artikel, jadwal sholat, kalender Hijriah, agenda, '
+                  'serta pengumuman dan berita ranting.',
                 ),
               ],
             ),

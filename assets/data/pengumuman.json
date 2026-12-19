@@ -1,0 +1,17 @@
+[
+  {
+    "id": "pengumuman-contoh-1",
+    "judul": "CONTOH - Jadwal Rutinan Bulan Ini",
+    "kategori": "Pengumuman",
+    "tanggal": "2026-12-19",
+    "penting": true,
+    "isi": "Ini hanya pengumuman contoh. Ganti dengan pengumuman Anda di file assets/data/pengumuman.json.\n\nDimohon seluruh anggota hadir tepat waktu."
+  },
+  {
+    "id": "berita-contoh-1",
+    "judul": "CONTOH - Laporan Kegiatan Ranting",
+    "kategori": "Berita",
+    "tanggal": "2026-12-15",
+    "isi": "Ini hanya berita contoh. Tulis laporan kegiatan ranting di sini. Untuk menambah foto, isi baris \"gambar\" dengan nama file yang diunggah ke folder assets/images/artikel/."
+  }
+]

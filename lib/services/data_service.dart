@@ -30,6 +30,8 @@ String? alamatGambar(String gambar) {
 
 const String _fileBacaan = 'bacaan.json';
 const String _fileArtikel = 'artikel.json';
+const String _fileAgenda = 'agenda.json';
+const String _filePengumuman = 'pengumuman.json';
 
 /// Mengelola konten bacaan dan artikel.
 ///
@@ -65,7 +67,46 @@ class DataService {
     return teks == null ? null : _parseArtikel(teks);
   }
 
+  // ---------- Agenda ----------
+
+  static Future<List<Agenda>> muatAgendaLokal() async {
+    final teks = await _teksLokal(_fileAgenda, _parseAgenda);
+    return _parseAgenda(teks);
+  }
+
+  static Future<List<Agenda>?> segarkanAgenda() async {
+    final teks = await _unduhJikaBerubah(_fileAgenda, _parseAgenda);
+    return teks == null ? null : _parseAgenda(teks);
+  }
+
+  // ---------- Pengumuman & berita ----------
+
+  static Future<List<Pengumuman>> muatPengumumanLokal() async {
+    final teks = await _teksLokal(_filePengumuman, _parsePengumuman);
+    return _parsePengumuman(teks);
+  }
+
+  static Future<List<Pengumuman>?> segarkanPengumuman() async {
+    final teks = await _unduhJikaBerubah(_filePengumuman, _parsePengumuman);
+    return teks == null ? null : _parsePengumuman(teks);
+  }
+
   // ---------- Bagian dalam ----------
+
+  static List<Agenda> _parseAgenda(String teks) {
+    final daftar = json.decode(teks) as List<dynamic>;
+    return daftar
+        .map((e) => Agenda.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  static List<Pengumuman> _parsePengumuman(String teks) {
+    final daftar = json.decode(teks) as List<dynamic>;
+    return daftar
+        .map((e) => Pengumuman.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
 
   static List<Bacaan> _parseBacaan(String teks) {
     final daftar = json.decode(teks) as List<dynamic>;

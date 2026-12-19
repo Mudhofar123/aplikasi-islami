@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../models.dart';
+import '../services/data_service.dart';
 import '../services/hijri_service.dart';
 import '../services/jadwal_service.dart';
 import '../services/pengaturan_service.dart';
 import '../services/tanggal.dart';
+import 'agenda_page.dart';
 import 'bacaan_page.dart';
 import 'jadwal_sholat_page.dart';
 import 'lokasi_ui.dart';
 import 'lainnya_page.dart';
 import 'pencarian_page.dart';
-import 'segera_hadir_page.dart';
+import 'pengumuman_page.dart';
 import 'tasbih_page.dart';
 
 class BerandaPage extends StatelessWidget {
@@ -53,16 +56,9 @@ class BerandaPage extends StatelessWidget {
         () => _buka(context, const JadwalSholatPage()),
       ),
       _ItemMenu(
-        'Kiblat',
-        Icons.explore,
-        () => _buka(
-          context,
-          const SegeraHadirPage(
-            judul: 'Arah Kiblat',
-            ikon: Icons.explore,
-            keterangan: 'Penunjuk arah kiblat sedang dipersiapkan.',
-          ),
-        ),
+        'Agenda Ranting',
+        Icons.event_note,
+        () => _buka(context, const AgendaPage()),
       ),
       _ItemMenu(
         'Tahlil & Yasin',
@@ -98,16 +94,9 @@ class BerandaPage extends StatelessWidget {
         ),
       ),
       _ItemMenu(
-        'Zakat & Sedekah',
-        Icons.volunteer_activism,
-        () => _buka(
-          context,
-          const SegeraHadirPage(
-            judul: 'Zakat & Sedekah',
-            ikon: Icons.volunteer_activism,
-            keterangan: 'Informasi zakat dan sedekah sedang dipersiapkan.',
-          ),
-        ),
+        'Pengumuman & Berita',
+        Icons.campaign,
+        () => _buka(context, const PengumumanPage()),
       ),
       _ItemMenu(
         'Lainnya',
@@ -136,6 +125,7 @@ class BerandaPage extends StatelessWidget {
             _kolomCari(context, tema),
             const SizedBox(height: 16),
             const KartuSholatBerikutnya(),
+            const KabarRanting(),
           ],
         ),
       ),
@@ -508,6 +498,127 @@ class _KartuSholatBerikutnyaState extends State<KartuSholatBerikutnya> {
             fontWeight: sorot ? FontWeight.bold : FontWeight.w500,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Ringkasan agenda terdekat dan pengumuman/berita terbaru di Beranda.
+class KabarRanting extends StatefulWidget {
+  const KabarRanting({super.key});
+
+  @override
+  State<KabarRanting> createState() => _KabarRantingState();
+}
+
+class _KabarRantingState extends State<KabarRanting> {
+  List<Agenda> _agenda = [];
+  List<Pengumuman> _kabar = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final a = await DataService.muatAgendaLokal();
+      if (mounted) {
+        setState(() => _agenda = a);
+      }
+    } catch (_) {}
+    try {
+      final p = await DataService.muatPengumumanLokal();
+      if (mounted) {
+        setState(() => _kabar = p);
+      }
+    } catch (_) {}
+    try {
+      final a = await DataService.segarkanAgenda();
+      if (a != null && mounted) {
+        setState(() => _agenda = a);
+      }
+    } catch (_) {}
+    try {
+      final p = await DataService.segarkanPengumuman();
+      if (p != null && mounted) {
+        setState(() => _kabar = p);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _buka(Widget halaman) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => halaman),
+    );
+    if (mounted) {
+      _muat();
+    }
+  }
+
+  Widget _judul(ThemeData tema, String teks, Widget tujuan) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 4),
+      child: Row(
+        children: [
+          Expanded(child: Text(teks, style: tema.textTheme.titleMedium)),
+          TextButton(
+            onPressed: () => _buka(tujuan),
+            child: const Text('Lihat semua'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final mendatang = agendaMendatang(_agenda).take(2).toList();
+    final kabar = urutkanPengumuman(_kabar).take(2).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (mendatang.isNotEmpty) ...[
+          _judul(tema, 'Agenda terdekat', const AgendaPage()),
+          for (final a in mendatang)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: BlokTanggal(tanggal: a.tanggalDate),
+                title: Text(a.judul, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  [
+                    if (a.waktu.isNotEmpty) a.waktu,
+                    if (a.tempat.isNotEmpty) a.tempat,
+                  ].join('  |  '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => _buka(AgendaDetailPage(agenda: a)),
+              ),
+            ),
+        ],
+        if (kabar.isNotEmpty) ...[
+          _judul(tema, 'Pengumuman & berita', const PengumumanPage()),
+          for (final p in kabar)
+            Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: Icon(
+                  p.penting ? Icons.push_pin : Icons.campaign,
+                  color: p.penting
+                      ? tema.colorScheme.error
+                      : tema.colorScheme.primary,
+                ),
+                title: Text(p.judul, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(p.kategori),
+                onTap: () => _buka(PengumumanDetailPage(item: p)),
+              ),
+            ),
+        ],
       ],
     );
   }
