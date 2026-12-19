@@ -42,6 +42,17 @@ jobs:
           channel: stable
           cache: true
 
+      # Menyimpan unduhan Gradle agar build berikutnya tidak perlu mengunduh ulang
+      # (mengurangi kegagalan akibat server paket membatasi permintaan).
+      - name: Simpan cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       # Folder ios ikut dibuat agar alat pembuat ikon tidak error,
       # apa pun isi pengaturan ikon di repositori. Folder ini tidak ikut dikemas ke APK.
       - name: Buat folder android dan ios
@@ -83,13 +94,14 @@ jobs:
           EOF
           dart run flutter_launcher_icons -f ikon/konfigurasi-android.yaml
 
-      # Diulang sampai 3 kali karena unduhan Gradle kadang gagal akibat gangguan jaringan.
+      # Diulang sampai 5 kali dengan jeda makin lama, karena server paket (Maven)
+      # kadang menolak sementara dengan kode 429 "Too Many Requests".
       - name: Build APK
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             flutter build apk --release --build-number=${{ github.run_number }} && exit 0
-            echo "Build gagal (percobaan $i dari 3), mencoba lagi..."
-            sleep 20
+            echo "Build gagal (percobaan $i dari 5), menunggu lalu mencoba lagi..."
+            sleep $((i * 60))
           done
           exit 1
 
