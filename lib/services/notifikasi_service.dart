@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../suara_tersedia.dart';
 import 'jadwal_service.dart';
 import 'pengaturan_service.dart';
 import 'tanggal.dart';
@@ -17,19 +18,29 @@ class PengaturanNotif {
   /// Berapa menit sebelum waktu sholat pengingat berbunyi (0 = tepat waktu).
   final int menitSebelum;
 
+  /// Pakai suara adzan (hanya untuk pengingat tepat waktu).
+  final bool adzan;
+
   const PengaturanNotif({
     required this.aktif,
     required this.sholat,
     required this.menitSebelum,
+    this.adzan = false,
   });
 
   static const List<int> pilihanMenit = [0, 5, 10, 15, 30];
 
-  PengaturanNotif salin({bool? aktif, List<bool>? sholat, int? menitSebelum}) {
+  PengaturanNotif salin({
+    bool? aktif,
+    List<bool>? sholat,
+    int? menitSebelum,
+    bool? adzan,
+  }) {
     return PengaturanNotif(
       aktif: aktif ?? this.aktif,
       sholat: sholat ?? this.sholat,
       menitSebelum: menitSebelum ?? this.menitSebelum,
+      adzan: adzan ?? this.adzan,
     );
   }
 }
@@ -62,6 +73,7 @@ class NotifikasiService {
   static const String _kAktif = 'notif_aktif';
   static const String _kSholat = 'notif_sholat';
   static const String _kMenit = 'notif_menit';
+  static const String _kAdzan = 'notif_adzan';
 
   static Future<void> init() async {
     if (_siap) {
@@ -107,7 +119,25 @@ class NotifikasiService {
     }
   }
 
-  static NotificationDetails _detail() {
+  /// [adzan]: pakai suara adzan jika filenya tersedia. [sholat]: urutan sholat
+  /// (0 = Subuh), karena Subuh boleh memakai suara adzan tersendiri.
+  static NotificationDetails _detail({bool adzan = false, int sholat = 1}) {
+    if (adzan && adzanTersedia) {
+      final subuh = sholat == 0 && adzanSubuhTersedia;
+      final suara = subuh ? 'adzan_subuh' : 'adzan';
+      return NotificationDetails(
+        android: AndroidNotificationDetails(
+          'waktu_sholat_$suara',
+          subuh ? 'Adzan Subuh' : 'Adzan',
+          channelDescription: 'Pengingat tepat waktu dengan suara adzan',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: true,
+          sound: RawResourceAndroidNotificationSound(suara),
+        ),
+        iOS: DarwinNotificationDetails(),
+      );
+    }
     return NotificationDetails(
       android: AndroidNotificationDetails(
         'waktu_sholat',
@@ -133,7 +163,12 @@ class NotifikasiService {
       if (!PengaturanNotif.pilihanMenit.contains(menit)) {
         menit = 0;
       }
-      return PengaturanNotif(aktif: aktif, sholat: sholat, menitSebelum: menit);
+      return PengaturanNotif(
+        aktif: aktif,
+        sholat: sholat,
+        menitSebelum: menit,
+        adzan: p.getBool(_kAdzan) ?? false,
+      );
     } catch (_) {
       return const PengaturanNotif(
         aktif: false,
@@ -149,6 +184,7 @@ class NotifikasiService {
       await p.setBool(_kAktif, n.aktif);
       await p.setString(_kSholat, n.sholat.map((b) => b ? '1' : '0').join());
       await p.setInt(_kMenit, n.menitSebelum);
+      await p.setBool(_kAdzan, n.adzan);
     } catch (_) {}
   }
 
@@ -177,11 +213,12 @@ class NotifikasiService {
       if (!ok) {
         return false;
       }
+      final n = await muatPengaturan();
       await _plugin.show(
         id: _idUjiCoba,
         title: 'Uji notifikasi SORBANKU',
         body: 'Jika Anda melihat ini, pengingat sholat siap digunakan.',
-        notificationDetails: _detail(),
+        notificationDetails: _detail(adzan: n.adzan && n.menitSebelum == 0, sholat: 1),
       );
       return true;
     } catch (_) {
@@ -321,7 +358,10 @@ class NotifikasiService {
             title: judul,
             body: isi,
             scheduledDate: saat,
-            notificationDetails: _detail(),
+            notificationDetails: _detail(
+              adzan: n.adzan && n.menitSebelum == 0,
+              sholat: s,
+            ),
             androidScheduleMode: mode,
           );
           jumlah++;
@@ -334,7 +374,10 @@ class NotifikasiService {
                 title: judul,
                 body: isi,
                 scheduledDate: saat,
-                notificationDetails: _detail(),
+                notificationDetails: _detail(
+                  adzan: n.adzan && n.menitSebelum == 0,
+                  sholat: s,
+                ),
                 androidScheduleMode: mode,
               );
               jumlah++;

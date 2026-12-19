@@ -10,7 +10,8 @@ Yang dilakukan (aman dijalankan berulang kali):
   3. Mendaftarkan penerima notifikasi terjadwal.
   4. Mengaktifkan "core library desugaring" yang dibutuhkan paket notifikasi.
   5. Memakai kunci tanda tangan permanen jika tersedia (secret GitHub).
-  6. Menyalin ikon notifikasi dan keep.xml ke android/app/src/main/res.
+  6. Menyalin suara adzan dari folder suara/ jika ada.
+  7. Menyalin ikon notifikasi dan keep.xml ke android/app/src/main/res.
 """
 import re
 import shutil
@@ -193,6 +194,61 @@ def salin_ikon(akar, folder_res):
     print("Ikon notifikasi disalin ke %s" % folder_res)
 
 
+def siapkan_suara(akar, folder_res):
+    """Menyalin suara adzan dari folder suara/ (jika ada) sebagai resource Android.
+
+    Nama file yang dikenali: adzan.(mp3|ogg|wav) dan adzan_subuh.(mp3|ogg|wav).
+    Hasilnya ditulis ke lib/suara_tersedia.dart agar aplikasi tahu mana yang ada.
+    """
+    sumber = akar / "suara"
+    ada = {"adzan": False, "adzan_subuh": False}
+
+    if sumber.is_dir():
+        for nama in ada:
+            cocok = sorted(
+                f
+                for f in sumber.iterdir()
+                if f.is_file()
+                and f.stem.lower() == nama
+                and f.suffix.lower() in (".mp3", ".ogg", ".wav")
+            )
+            if not cocok:
+                continue
+            if len(cocok) > 1:
+                print("Peringatan: ada beberapa file %s, dipakai %s" % (nama, cocok[0].name))
+            raw = folder_res / "raw"
+            raw.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(str(cocok[0]), str(raw / (nama + cocok[0].suffix.lower())))
+            ada[nama] = True
+            print("Suara disalin: %s" % cocok[0].name)
+        for f in sumber.iterdir():
+            if f.is_file() and f.suffix.lower() in (".mp3", ".ogg", ".wav"):
+                if f.stem.lower() not in ada:
+                    print(
+                        "Peringatan: %s diabaikan. Namai file adzan.mp3 atau adzan_subuh.mp3." % f.name
+                    )
+
+    # Sumber daya yang tidak dipanggil lewat kode harus ditandai agar tidak dibuang R8.
+    keep = folder_res / "raw" / "keep.xml"
+    if keep.is_file():
+        teks = keep.read_text(encoding="utf-8")
+        tambahan = "".join(",@raw/" + n for n, v in ada.items() if v)
+        if tambahan and "@raw/" not in teks:
+            teks = re.sub(r'tools:keep="([^"]*)"', lambda m: 'tools:keep="%s%s"' % (m.group(1), tambahan), teks, count=1)
+            keep.write_text(teks, encoding="utf-8")
+
+    dart = akar / "lib" / "suara_tersedia.dart"
+    dart.parent.mkdir(parents=True, exist_ok=True)
+    dart.write_text(
+        "// Dibuat otomatis oleh tools/siapkan_android.py saat build.\n"
+        "const bool adzanTersedia = %s;\n"
+        "const bool adzanSubuhTersedia = %s;\n"
+        % (str(ada["adzan"]).lower(), str(ada["adzan_subuh"]).lower()),
+        encoding="utf-8",
+    )
+    print("Suara adzan tersedia: %s, adzan subuh: %s" % (ada["adzan"], ada["adzan_subuh"]))
+
+
 def main():
     akar = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
     app = akar / "android" / "app"
@@ -200,6 +256,7 @@ def main():
     siapkan_gradle(app)
     siapkan_penandatanganan(app)
     salin_ikon(akar, app / "src" / "main" / "res")
+    siapkan_suara(akar, app / "src" / "main" / "res")
     print("Selesai.")
 
 

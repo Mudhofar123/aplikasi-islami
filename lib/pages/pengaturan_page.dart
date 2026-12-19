@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/jadwal_service.dart';
+import '../suara_tersedia.dart';
 import '../services/lokasi_service.dart';
 import '../services/notifikasi_service.dart';
 import '../services/pengaturan_service.dart';
@@ -244,6 +245,25 @@ class _PengaturanPageState extends State<PengaturanPage> {
           onChanged: _gantiMenit,
         ),
       ),
+      if (adzanTersedia)
+        SwitchListTile(
+          title: const Text('Suara adzan'),
+          subtitle: const Text(
+            'Dipakai untuk pengingat tepat waktu. Pengingat sebelum waktu '
+            'sholat memakai nada notifikasi biasa.',
+          ),
+          value: n.adzan,
+          onChanged: (v) => _simpan(n.salin(adzan: v)),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(
+            'Suara adzan belum tersedia di aplikasi ini. Untuk menambahkannya, '
+            'unggah file adzan.mp3 ke folder suara di GitHub (lihat panduan).',
+            style: tema.textTheme.bodySmall,
+          ),
+        ),
       ValueListenableBuilder<String>(
         valueListenable: NotifikasiService.status,
         builder: (context, teks, _) {

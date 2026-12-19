@@ -1,0 +1,22 @@
+SUARA ADZAN UNTUK NOTIFIKASI SORBANKU
+=====================================
+Di folder ini, unggah file suara Anda dengan NAMA PERSIS:
+  adzan.mp3          -> dipakai untuk Dzuhur, Ashar, Maghrib, Isya
+  adzan_subuh.mp3    -> (opsional) khusus Subuh; jika tidak ada, Subuh memakai adzan.mp3
+
+Aturan:
+- Nama huruf kecil, tanpa spasi. Format boleh mp3, ogg, atau wav.
+- Sebaiknya durasi 20-60 detik (potong bagian awal adzan) dan ukuran di bawah 1 MB.
+  Adzan penuh yang panjang bisa terpotong atau mengganggu di sebagian HP.
+- Pastikan Anda berhak memakai rekaman tersebut (milik sendiri, berlisensi bebas,
+  atau sudah ada izin dari pembuat rekaman).
+
+Setelah diunggah (Add file > Upload files > Commit changes), build berjalan otomatis.
+Pasang APK baru, lalu di Pengaturan nyalakan "Suara adzan".
+
+Catatan:
+- Suara adzan hanya untuk pengingat TEPAT WAKTU (bukan "5 menit sebelum").
+- Volume mengikuti volume notifikasi HP.
+- Jika suara tidak terdengar: tekan lama notifikasi > Pengaturan > pilih saluran
+  "Adzan" > pastikan Suara aktif. Atur juga baterai SORBANKU ke "Tanpa batasan".
+- Hanya untuk Android (iPhone belum didukung).
