@@ -8,13 +8,21 @@ on:
     # Perubahan isi bacaan/artikel tidak perlu membuat APK baru
     paths-ignore:
       - "assets/data/**"
-      - "assets/images/artikel/**"
       - "**.md"
   workflow_dispatch:
+
+# Izin untuk menerbitkan APK di halaman Releases.
+permissions:
+  contents: write
 
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      # Data kunci tanda tangan permanen (diisi di GitHub > Settings > Secrets).
+      SORBANKU_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      SORBANKU_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      SORBANKU_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - name: Ambil kode
         uses: actions/checkout@v5
@@ -36,6 +44,19 @@ jobs:
       # apa pun isi pengaturan ikon di repositori. Folder ini tidak ikut dikemas ke APK.
       - name: Buat folder android dan ios
         run: flutter create --platforms=android,ios --project-name aplikasi_islami .
+
+      # Jika kunci permanen sudah dimasukkan di Secrets, pakai untuk menandatangani APK.
+      - name: Siapkan kunci tanda tangan
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/sorbanku.jks"
+            echo "SORBANKU_KEYSTORE=$RUNNER_TEMP/sorbanku.jks" >> "$GITHUB_ENV"
+            echo "Kunci permanen ditemukan."
+          else
+            echo "Kunci permanen belum diatur: APK memakai kunci sementara."
+          fi
 
       # Mengatur nama aplikasi, izin notifikasi, penerima notifikasi,
       # dan ikon notifikasi pada folder android yang baru dibuat.
@@ -68,6 +89,31 @@ jobs:
         with:
           name: aplikasi-islami-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # Menampilkan sidik jari tanda tangan APK (harus sama setiap build).
+      - name: Periksa tanda tangan APK
+        continue-on-error: true
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA-256"
+
+      # Hanya diterbitkan jika kunci permanen dipakai, supaya APK yang dibagikan
+      # selalu bertanda tangan sama. Tautan tetap:
+      # https://github.com/Mudhofar123/aplikasi-islami/releases/latest/download/SORBANKU.apk
+      - name: Terbitkan di halaman Releases
+        if: env.SORBANKU_KEYSTORE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk SORBANKU.apk
+          gh release delete terbaru --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          gh release create terbaru SORBANKU.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "SORBANKU - versi terbaru" \
+            --notes "Aplikasi SORBANKU (Ansor Ranting Kunir). Unduh file SORBANKU.apk lalu pasang di HP Android. Dibuat otomatis pada $(date -u +%Y-%m-%d)." \
+            --latest
+
 
 
 
