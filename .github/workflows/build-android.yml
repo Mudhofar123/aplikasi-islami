@@ -81,8 +81,15 @@ jobs:
           EOF
           dart run flutter_launcher_icons -f ikon/konfigurasi-android.yaml
 
+      # Diulang sampai 3 kali karena unduhan Gradle kadang gagal akibat gangguan jaringan.
       - name: Build APK
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && exit 0
+            echo "Build gagal (percobaan $i dari 3), mencoba lagi..."
+            sleep 20
+          done
+          exit 1
 
       - name: Simpan APK agar bisa diunduh
         uses: actions/upload-artifact@v4
@@ -113,6 +120,7 @@ jobs:
             --title "SORBANKU - versi terbaru" \
             --notes "Aplikasi SORBANKU (Ansor Ranting Kunir). Unduh file SORBANKU.apk lalu pasang di HP Android. Dibuat otomatis pada $(date -u +%Y-%m-%d)." \
             --latest
+
 
 
 
