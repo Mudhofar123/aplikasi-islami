@@ -9,7 +9,8 @@ Yang dilakukan (aman dijalankan berulang kali):
   2. Menambah izin (internet, notifikasi, alarm tepat waktu, lokasi, dsb.).
   3. Mendaftarkan penerima notifikasi terjadwal.
   4. Mengaktifkan "core library desugaring" yang dibutuhkan paket notifikasi.
-  5. Menyalin ikon notifikasi dan keep.xml ke android/app/src/main/res.
+  5. Memakai kunci tanda tangan permanen jika tersedia (secret GitHub).
+  6. Menyalin ikon notifikasi dan keep.xml ke android/app/src/main/res.
 """
 import re
 import shutil
@@ -119,6 +120,71 @@ def siapkan_gradle(folder_app):
     print("Gradle siap: %s" % path)
 
 
+def siapkan_penandatanganan(folder_app):
+    """Memakai kunci tanda tangan permanen jika SORBANKU_KEYSTORE diisi."""
+    import os
+
+    ks = os.environ.get("SORBANKU_KEYSTORE", "").strip()
+    if not ks:
+        print("Kunci permanen tidak ada: APK ditandatangani kunci sementara.")
+        return
+    if not Path(ks).is_file():
+        gagal("file kunci tidak ditemukan: %s" % ks)
+    for nama in ("SORBANKU_STORE_PASSWORD", "SORBANKU_KEY_ALIAS", "SORBANKU_KEY_PASSWORD"):
+        if not os.environ.get(nama, "").strip():
+            gagal("secret %s belum diisi di GitHub" % nama)
+
+    kts = folder_app / "build.gradle.kts"
+    groovy = folder_app / "build.gradle"
+    if kts.is_file():
+        path, is_kts = kts, True
+    elif groovy.is_file():
+        path, is_kts = groovy, False
+    else:
+        gagal("build.gradle(.kts) tidak ditemukan di %s" % folder_app)
+
+    teks = path.read_text(encoding="utf-8")
+    if "SORBANKU_KEYSTORE" in teks:
+        print("Penandatanganan sudah diatur.")
+        return
+
+    if is_kts:
+        blok = (
+            "android {\n"
+            "    signingConfigs {\n"
+            '        create("rilis") {\n'
+            '            storeFile = file(System.getenv("SORBANKU_KEYSTORE"))\n'
+            '            storePassword = System.getenv("SORBANKU_STORE_PASSWORD")\n'
+            '            keyAlias = System.getenv("SORBANKU_KEY_ALIAS")\n'
+            '            keyPassword = System.getenv("SORBANKU_KEY_PASSWORD")\n'
+            "        }\n"
+            "    }"
+        )
+        lama, baru = 'signingConfigs.getByName("debug")', 'signingConfigs.getByName("rilis")'
+    else:
+        blok = (
+            "android {\n"
+            "    signingConfigs {\n"
+            "        rilis {\n"
+            '            storeFile file(System.getenv("SORBANKU_KEYSTORE"))\n'
+            '            storePassword System.getenv("SORBANKU_STORE_PASSWORD")\n'
+            '            keyAlias System.getenv("SORBANKU_KEY_ALIAS")\n'
+            '            keyPassword System.getenv("SORBANKU_KEY_PASSWORD")\n'
+            "        }\n"
+            "    }"
+        )
+        lama, baru = "signingConfigs.debug", "signingConfigs.rilis"
+
+    teks, n1 = re.subn(r"android\s*\{", lambda m: blok, teks, count=1)
+    if n1 == 0:
+        gagal("blok android { } tidak ditemukan di %s" % path.name)
+    if lama not in teks:
+        gagal("pengaturan signingConfig rilis tidak ditemukan di %s" % path.name)
+    teks = teks.replace(lama, baru)
+    path.write_text(teks, encoding="utf-8")
+    print("Kunci permanen dipasang: %s" % path)
+
+
 def salin_ikon(akar, folder_res):
     sumber = akar / "ikon" / "notif"
     if not sumber.is_dir():
@@ -132,6 +198,7 @@ def main():
     app = akar / "android" / "app"
     siapkan_manifest(app / "src" / "main" / "AndroidManifest.xml")
     siapkan_gradle(app)
+    siapkan_penandatanganan(app)
     salin_ikon(akar, app / "src" / "main" / "res")
     print("Selesai.")
 
