@@ -18,6 +18,8 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       # Data kunci tanda tangan permanen (diisi di GitHub > Settings > Secrets).
       SORBANKU_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
