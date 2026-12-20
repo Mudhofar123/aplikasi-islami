@@ -36,6 +36,15 @@
     "terjemah": "Ya Allah, berkahilah rezeki yang Engkau berikan kepada kami dan lindungilah kami dari azab neraka."
   },
   {
+    "id": "doa-sesudah-makan",
+    "judul": "Doa Sesudah Makan",
+    "kategori": "Doa Harian",
+    "catatan": "dibaca sesudah makan",
+    "arab": "اَلْحَمْدُ لِلّٰهِ الَّذِيْ أَطْعَمَنَا وَسَقَــــانَا وَجَعَلَنَا مِنَ الْمُسْلِمِيْنَ",
+    "latin": "Alḫamdulillâhilladzî ath‘amanâ wa saqânâ wa ja‘alanâ minal muslimîn(a)",
+    "terjemah": "Segala puji bagi Allah yang telah memberi kami makan dan minum, serta menjadikan kami sebagai orang-orang yang berserah diri."
+  },
+  {
     "id": "doa-sebelum-tidur",
     "judul": "Doa Sebelum Tidur",
     "kategori": "Doa Harian",
