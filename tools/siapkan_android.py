@@ -249,6 +249,47 @@ def siapkan_suara(akar, folder_res):
     print("Suara adzan tersedia: %s, adzan subuh: %s" % (ada["adzan"], ada["adzan_subuh"]))
 
 
+def siapkan_font(akar):
+    """Mendaftarkan font Amiri di pubspec.yaml bila file fontnya ada di
+    assets/fonts/. Tanpa file font, tidak ada yang diubah (aplikasi tetap
+    memakai font Arab bawaan HP)."""
+    folder = akar / "assets" / "fonts"
+    berkas = {}
+    if folder.is_dir():
+        for f in folder.iterdir():
+            n = f.name.lower()
+            if n.endswith(".ttf") and n.startswith("amiri") and "quran" not in n:
+                berkas[n] = f.name
+    biasa = berkas.get("amiri-regular.ttf")
+    tebal = berkas.get("amiri-bold.ttf")
+    if not biasa:
+        print("Font Amiri tidak ditemukan; memakai font bawaan HP.")
+        return
+    pub = akar / "pubspec.yaml"
+    teks = pub.read_text(encoding="utf-8")
+    if "family: Amiri" in teks:
+        print("Font Amiri sudah terdaftar.")
+        return
+    baris = ["  fonts:", "    - family: Amiri", "      fonts:",
+             "        - asset: assets/fonts/%s" % biasa]
+    if tebal:
+        baris += ["        - asset: assets/fonts/%s" % tebal,
+                  "          weight: 700"]
+    blok = "\n".join(baris) + "\n"
+    hasil = []
+    sisip = False
+    for b in teks.splitlines(keepends=True):
+        hasil.append(b)
+        if not sisip and b.rstrip() == "flutter:":
+            hasil.append(blok)
+            sisip = True
+    if not sisip:
+        gagal("pubspec.yaml tidak punya bagian 'flutter:'")
+        return
+    pub.write_text("".join(hasil), encoding="utf-8")
+    print("Font Amiri terdaftar: %s%s" % (biasa, " + tebal" if tebal else ""))
+
+
 def main():
     akar = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd()
     app = akar / "android" / "app"
@@ -257,6 +298,7 @@ def main():
     siapkan_penandatanganan(app)
     salin_ikon(akar, app / "src" / "main" / "res")
     siapkan_suara(akar, app / "src" / "main" / "res")
+    siapkan_font(akar)
     print("Selesai.")
 
 

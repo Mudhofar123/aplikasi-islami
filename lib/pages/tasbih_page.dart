@@ -187,7 +187,11 @@ class _TasbihPageState extends State<TasbihPage> {
                 d.arab,
                 textAlign: TextAlign.center,
                 textDirection: TextDirection.rtl,
-                style: const TextStyle(fontSize: 34, height: 1.8),
+                style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 34,
+                  height: 1.8,
+                ),
               ),
             Text(
               d.latin,

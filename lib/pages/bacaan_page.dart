@@ -29,6 +29,7 @@ class BacaanPage extends StatefulWidget {
 class _BacaanPageState extends State<BacaanPage> {
   List<Bacaan>? _daftar;
   bool _gagal = false;
+  String _rincianGalat = '';
   String _filter = 'Semua';
 
   @override
@@ -42,9 +43,12 @@ class _BacaanPageState extends State<BacaanPage> {
       final lokal = await DataService.muatBacaanLokal();
       if (!mounted) return;
       setState(() => _daftar = lokal);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
-      setState(() => _gagal = true);
+      setState(() {
+        _gagal = true;
+        _rincianGalat = e.toString();
+      });
     }
     await _segarkan(tampilPesan: false);
   }
@@ -83,11 +87,12 @@ class _BacaanPageState extends State<BacaanPage> {
     final seluruh = _daftar;
     if (seluruh == null) {
       if (_gagal) {
-        return const Center(
+        return Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
+            padding: const EdgeInsets.all(24),
             child: Text(
-              'Bacaan tidak dapat dimuat. Periksa file bacaan.json.',
+              'Bacaan tidak dapat dimuat. Periksa file bacaan.json.\n\n'
+              'Rincian: $_rincianGalat',
               textAlign: TextAlign.center,
             ),
           ),
@@ -303,7 +308,11 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
             b.arab,
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.right,
-            style: TextStyle(fontSize: _ukuranArab, height: 2.0),
+            style: TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: _ukuranArab,
+              height: 2.0,
+            ),
           ),
           if (_tampilLatin) ...[
             const Divider(height: 32),

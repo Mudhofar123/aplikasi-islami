@@ -1,0 +1,11 @@
+FOLDER FONT - taruh file font Amiri di sini
+
+1. Buka fonts.google.com, cari "Amiri", klik "Download family".
+2. Ekstrak file zip-nya di HP/komputer.
+3. Unggah ke folder ini di GitHub (assets/fonts/) dua file:
+     Amiri-Regular.ttf   (wajib)
+     Amiri-Bold.ttf      (opsional)
+   Nama file harus persis seperti di atas.
+4. Tunggu build selesai, lalu pasang aplikasi terbaru.
+
+Tanpa file font, aplikasi tetap jalan memakai font bawaan HP.
