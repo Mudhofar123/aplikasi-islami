@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import '../services/data_service.dart';
+import 'teks_arab.dart';
 
 class BacaanPage extends StatefulWidget {
   /// Judul di bagian atas halaman.
@@ -165,7 +166,11 @@ class _BacaanPageState extends State<BacaanPage> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => BacaanDetailPage(bacaan: b),
+                      builder: (_) => BacaanDetailPage(
+                        bacaan: b,
+                        daftar: tampil,
+                        indeks: i,
+                      ),
                     ),
                   ),
                 );
@@ -181,7 +186,16 @@ class _BacaanPageState extends State<BacaanPage> {
 class BacaanDetailPage extends StatefulWidget {
   final Bacaan bacaan;
 
-  const BacaanDetailPage({super.key, required this.bacaan});
+  /// Jika diisi, halaman menampilkan tombol bacaan sebelumnya/berikutnya.
+  final List<Bacaan>? daftar;
+  final int indeks;
+
+  const BacaanDetailPage({
+    super.key,
+    required this.bacaan,
+    this.daftar,
+    this.indeks = 0,
+  });
 
   @override
   State<BacaanDetailPage> createState() => _BacaanDetailPageState();
@@ -191,11 +205,53 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
   double _ukuranArab = 28;
   bool _tampilLatin = true;
   bool _tampilTerjemah = true;
+  late int _indeks;
+  final ScrollController _gulir = ScrollController();
+
+  Bacaan get _bacaanKini {
+    final d = widget.daftar;
+    if (d != null && d.isNotEmpty && _indeks >= 0 && _indeks < d.length) {
+      return d[_indeks];
+    }
+    return widget.bacaan;
+  }
+
+  bool get _adaNavigasi {
+    final d = widget.daftar;
+    return d != null && d.length > 1;
+  }
+
+  void _pindah(int arah) {
+    final d = widget.daftar;
+    if (d == null) return;
+    final baru = _indeks + arah;
+    if (baru < 0 || baru >= d.length) return;
+    setState(() => _indeks = baru);
+    if (_gulir.hasClients) {
+      _gulir.jumpTo(0);
+    }
+  }
+
+  /// Bagian Latin/terjemahan yang kosong atau hanya berisi keterangan
+  /// seperti "Tanpa transliterasi." tidak ditampilkan.
+  bool _adaIsi(String teks) {
+    final t = teks.trim().toLowerCase();
+    if (t.isEmpty || t == '-') return false;
+    if (t.startsWith('tanpa ') && t.length < 40) return false;
+    return true;
+  }
 
   @override
   void initState() {
     super.initState();
+    _indeks = widget.indeks;
     _muatPengaturan();
+  }
+
+  @override
+  void dispose() {
+    _gulir.dispose();
+    super.dispose();
   }
 
   Future<void> _muatPengaturan() async {
@@ -275,12 +331,12 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final b = widget.bacaan;
+    final b = _bacaanKini;
     final tema = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(b.judul),
+        title: Text(_adaNavigasi ? b.kategori : b.judul),
         actions: [
           IconButton(
             tooltip: 'Pengaturan tampilan',
@@ -289,7 +345,53 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
           ),
         ],
       ),
-      body: ListView(
+      body: Column(
+        children: [
+          if (_adaNavigasi)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: tema.colorScheme.outlineVariant),
+                ),
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Sebelumnya',
+                    onPressed: _indeks > 0 ? () => _pindah(-1) : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${_indeks + 1}/${widget.daftar!.length}',
+                          style: tema.textTheme.labelLarge,
+                        ),
+                        Text(
+                          b.judul,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.titleSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Berikutnya',
+                    onPressed: _indeks < widget.daftar!.length - 1
+                        ? () => _pindah(1)
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: ListView(
+        controller: _gulir,
         padding: const EdgeInsets.all(20),
         children: [
           if (b.catatan.isNotEmpty)
@@ -304,17 +406,8 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
               ),
             ),
           const SizedBox(height: 8),
-          SelectableText(
-            b.arab,
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontFamily: 'Amiri',
-              fontSize: _ukuranArab,
-              height: 2.0,
-            ),
-          ),
-          if (_tampilLatin) ...[
+          TeksArab(teks: b.arab, ukuran: _ukuranArab),
+          if (_tampilLatin && _adaIsi(b.latin)) ...[
             const Divider(height: 32),
             Text(
               'Latin',
@@ -331,7 +424,7 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
               ),
             ),
           ],
-          if (_tampilTerjemah) ...[
+          if (_tampilTerjemah && _adaIsi(b.terjemah)) ...[
             const Divider(height: 32),
             Text(
               'Terjemahan',
@@ -346,6 +439,9 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
             ),
           ],
           const SizedBox(height: 24),
+        ],
+            ),
+          ),
         ],
       ),
     );
