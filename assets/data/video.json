@@ -1,5 +1,7 @@
 {
   "catatan": "channel_id = kode channel YouTube (diawali UC, 24 huruf). Video terbaru channel tampil otomatis. Daftar 'video' di bawah untuk menambah video tertentu secara manual: isi 'link' (tautan YouTube) dan 'judul'.",
   "channel_id": "UCc58J6bl0AVaG4cUnnSzoDQ",
-  "video": []
+  "video": [
+    { "link": "https://youtu.be/fBiVBJVbk3M?si=T4-yt7SENw9TgAU9", "judul": "Tes Pemutar" }
+  ]
 }
