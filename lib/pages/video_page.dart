@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:youtube_player_iframe/youtube_player_iframe.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../services/tanggal.dart';
 import '../services/video_service.dart';
@@ -195,6 +195,11 @@ class _KartuVideo extends StatelessWidget {
 }
 
 /// Memutar satu video langsung di dalam aplikasi.
+///
+/// Pemutar YouTube ditampilkan dalam WebView. Sejak 2025 YouTube meminta
+/// setiap pemutar tersemat menyebutkan identitas aplikasinya (origin/referer).
+/// Karena itu halaman pemutar di sini dimuat dengan alamat dasar yang memakai
+/// identitas aplikasi ini.
 class VideoPlayerPage extends StatefulWidget {
   final VideoYoutube video;
 
@@ -205,22 +210,55 @@ class VideoPlayerPage extends StatefulWidget {
 }
 
 class _VideoPlayerPageState extends State<VideoPlayerPage> {
-  late final YoutubePlayerController _pengendali;
+  static const String _asal = 'https://com.example.aplikasi_islami';
+
+  late final WebViewController _pengendali;
+
+  String _halaman() {
+    final id = widget.video.id.replaceAll(RegExp(r'[^\w-]'), '');
+    final asal = Uri.encodeComponent(_asal);
+    final src = 'https://www.youtube.com/embed/$id'
+        '?playsinline=1&amp;rel=0&amp;fs=0&amp;origin=$asal';
+    return '''<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<iframe src="$src" allow="autoplay; encrypted-media; picture-in-picture; accelerometer; gyroscope" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</body>
+</html>''';
+  }
+
+  void _muat() {
+    _pengendali.loadHtmlString(_halaman(), baseUrl: _asal);
+  }
 
   @override
   void initState() {
     super.initState();
-    _pengendali = YoutubePlayerController.fromVideoId(
-      videoId: widget.video.id,
-      autoPlay: true,
-      params: YoutubePlayerParams(showFullscreenButton: true),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pengendali.close();
-    super.dispose();
+    _pengendali = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) {
+            // Jangan biarkan pemutar berpindah ke halaman lain di dalam
+            // WebView (misalnya saat logo YouTube ditekan).
+            if (request.isMainFrame && !request.url.startsWith(_asal)) {
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
+        ),
+      );
+    _muat();
   }
 
   Future<void> _bukaDiYoutube() async {
@@ -246,10 +284,15 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
     final tema = Theme.of(context);
     final tanggal = _tanggalVideo(widget.video);
 
-    return YoutubePlayerScaffold(
-      controller: _pengendali,
-      aspectRatio: 16 / 9,
-      builder: (context, pemutar) {
+    return OrientationBuilder(
+      builder: (context, orientasi) {
+        if (orientasi == Orientation.landscape) {
+          // HP dimiringkan: pemutar memenuhi layar.
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: SizedBox.expand(child: WebViewWidget(controller: _pengendali)),
+          );
+        }
         return Scaffold(
           appBar: AppBar(
             title: Text(
@@ -260,7 +303,10 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
           ),
           body: ListView(
             children: [
-              pemutar,
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: WebViewWidget(controller: _pengendali),
+              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -272,16 +318,27 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
                       Text(tanggal, style: tema.textTheme.bodySmall),
                     ],
                     const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: _bukaDiYoutube,
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Buka di YouTube'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: _bukaDiYoutube,
+                          icon: const Icon(Icons.open_in_new),
+                          label: const Text('Buka di YouTube'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _muat,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Muat ulang pemutar'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Text(
-                      'Jika video tidak mau diputar di sini, pemilik video '
-                      'mungkin menonaktifkan pemutaran di aplikasi lain. '
-                      'Gunakan tombol di atas untuk menontonnya di YouTube.',
+                      'Tips: miringkan HP untuk menonton layar penuh '
+                      '(pastikan kunci rotasi layar mati). Jika video tidak '
+                      'mau diputar di sini, gunakan tombol Buka di YouTube.',
                       style: tema.textTheme.bodySmall,
                     ),
                   ],
