@@ -12,11 +12,13 @@ import '../services/tanggal.dart';
 import 'agenda_page.dart';
 import 'bacaan_page.dart';
 import 'jadwal_sholat_page.dart';
+import 'kiblat_page.dart';
 import 'lokasi_ui.dart';
 import 'lainnya_page.dart';
 import 'pencarian_page.dart';
 import 'pengumuman_page.dart';
 import 'tasbih_page.dart';
+import 'video_page.dart';
 
 class BerandaPage extends StatelessWidget {
   const BerandaPage({super.key});
@@ -56,9 +58,9 @@ class BerandaPage extends StatelessWidget {
         () => _buka(context, const JadwalSholatPage()),
       ),
       _ItemMenu(
-        'Agenda Ranting',
-        Icons.event_note,
-        () => _buka(context, const AgendaPage()),
+        'Arah Kiblat',
+        Icons.explore,
+        () => _buka(context, const KiblatPage()),
       ),
       _ItemMenu(
         'Tahlil & Yasin',
@@ -97,6 +99,11 @@ class BerandaPage extends StatelessWidget {
         'Pengumuman & Berita',
         Icons.campaign,
         () => _buka(context, const PengumumanPage()),
+      ),
+      _ItemMenu(
+        'Video',
+        Icons.smart_display,
+        () => _buka(context, const VideoPage()),
       ),
       _ItemMenu(
         'Lainnya',

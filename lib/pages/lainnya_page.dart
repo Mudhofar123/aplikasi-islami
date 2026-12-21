@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'agenda_page.dart';
 import 'bacaan_page.dart';
+import 'kiblat_page.dart';
 import 'segera_hadir_page.dart';
+import 'video_page.dart';
 
 class LainnyaPage extends StatelessWidget {
   const LainnyaPage({super.key});
@@ -24,15 +27,28 @@ class LainnyaPage extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.explore),
             title: const Text('Arah kiblat'),
-            subtitle: const Text('Segera hadir'),
+            subtitle: const Text('Kompas kiblat dari lokasi Anda'),
+            trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const SegeraHadirPage(
-                  judul: 'Arah Kiblat',
-                  ikon: Icons.explore,
-                  keterangan: 'Penunjuk arah kiblat sedang dipersiapkan.',
-                ),
-              ),
+              MaterialPageRoute(builder: (_) => const KiblatPage()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.smart_display),
+            title: const Text('Video'),
+            subtitle: const Text('Video dari channel YouTube Ansor Kunir'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const VideoPage()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.event_note),
+            title: const Text('Agenda ranting'),
+            subtitle: const Text('Jadwal kegiatan Ansor Ranting Kunir'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AgendaPage()),
             ),
           ),
           ListTile(
@@ -57,12 +73,12 @@ class LainnyaPage extends StatelessWidget {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: 'SORBANKU',
-              applicationVersion: '1.3.0',
+              applicationVersion: '1.4.0',
               children: const [
                 Text(
                   'Aplikasi keislaman milik Ansor Ranting Kunir: bacaan '
-                  'ibadah, artikel, jadwal sholat, kalender Hijriah, agenda, '
-                  'serta pengumuman dan berita ranting.',
+                  'ibadah, artikel, jadwal sholat, kalender Hijriah, arah kiblat, agenda, '
+                  'video, serta pengumuman dan berita ranting.',
                 ),
               ],
             ),
@@ -70,7 +86,7 @@ class LainnyaPage extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Fitur yang akan datang: arah kiblat serta zakat dan sedekah.',
+              'Fitur yang akan datang: zakat dan sedekah.',
             ),
           ),
         ],
