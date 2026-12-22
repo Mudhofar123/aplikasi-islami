@@ -8,6 +8,8 @@ on:
     # Perubahan isi bacaan/artikel tidak perlu membuat APK baru
     paths-ignore:
       - "assets/data/**"
+      - "assets/images/artikel/**"
+      - "assets/images/banner/**"
       - "**.md"
   workflow_dispatch:
 
@@ -134,6 +136,7 @@ jobs:
             --title "SORBANKU - versi terbaru" \
             --notes "Aplikasi SORBANKU (Ansor Ranting Kunir). Unduh file SORBANKU.apk lalu pasang di HP Android. Dibuat otomatis pada $(date -u +%Y-%m-%d)." \
             --latest
+
 
 
 
