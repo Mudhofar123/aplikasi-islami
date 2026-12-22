@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'pages/artikel_page.dart';
 import 'pages/beranda_page.dart';
+import 'pages/ikon_hias.dart';
 import 'pages/kalender_page.dart';
 import 'pages/pengaturan_page.dart';
 import 'pages/tasbih_page.dart';
@@ -115,36 +116,109 @@ class _HalamanUtamaState extends State<HalamanUtama>
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(index: _tabAktif, children: _halaman),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabAktif,
-        onDestinationSelected: (index) => setState(() => _tabAktif = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Beranda',
+      bottomNavigationBar: _NavigasiHijau(
+        aktif: _tabAktif,
+        onPilih: (index) => setState(() => _tabAktif = index),
+      ),
+    );
+  }
+}
+
+/// Bilah navigasi bawah berbentuk pil hijau; tab aktif berlatar putih.
+class _NavigasiHijau extends StatelessWidget {
+  final int aktif;
+  final ValueChanged<int> onPilih;
+
+  const _NavigasiHijau({required this.aktif, required this.onPilih});
+
+  static const Color _hijauTua = Color(0xFF0B6B2D);
+  static const Color _hijauSedang = Color(0xFF168A3C);
+
+  static const List<String> _nama = [
+    'Beranda',
+    'Tasbih',
+    'Artikel',
+    'Kalender',
+    'Pengaturan',
+  ];
+
+  static const List<IconData?> _ikon = [
+    Icons.home_rounded,
+    null, // tasbih: ikon buatan sendiri
+    Icons.article_rounded,
+    Icons.calendar_month_rounded,
+    Icons.settings_rounded,
+  ];
+
+  Widget _gambarIkon(int i, Color warna) {
+    final data = _ikon[i];
+    if (data == null) {
+      return IkonTasbih(ukuran: 24, warna: warna);
+    }
+    return Icon(data, size: 24, color: warna);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Container(
+          height: 68,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_hijauTua, _hijauSedang],
+            ),
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x330B6B2D),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.touch_app_outlined),
-            selectedIcon: Icon(Icons.touch_app),
-            label: 'Tasbih',
+          child: Row(
+            children: [
+              for (var i = 0; i < _nama.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onPilih(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      decoration: BoxDecoration(
+                        color: i == aktif ? Colors.white : Colors.transparent,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _gambarIkon(i, i == aktif ? _hijauTua : Colors.white),
+                          const SizedBox(height: 3),
+                          Text(
+                            _nama[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight:
+                                  i == aktif ? FontWeight.bold : FontWeight.w500,
+                              color: i == aktif ? _hijauTua : Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.article_outlined),
-            selectedIcon: Icon(Icons.article),
-            label: 'Artikel',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month),
-            label: 'Kalender',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Pengaturan',
-          ),
-        ],
+        ),
       ),
     );
   }
