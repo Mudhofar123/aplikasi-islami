@@ -16,6 +16,22 @@ const String alamatKonten =
 const String alamatGambarArtikel =
     'https://raw.githubusercontent.com/Mudhofar123/aplikasi-islami/main/assets/images/artikel/';
 
+/// Alamat folder gambar banner beranda di GitHub.
+const String alamatGambarBannerFolder =
+    'https://raw.githubusercontent.com/Mudhofar123/aplikasi-islami/main/assets/images/banner/';
+
+/// Mengubah nama file banner menjadi alamat lengkap (atau null jika kosong).
+String? alamatGambarBanner(String gambar) {
+  final g = gambar.trim();
+  if (g.isEmpty) {
+    return null;
+  }
+  if (g.startsWith('http://') || g.startsWith('https://')) {
+    return g;
+  }
+  return '$alamatGambarBannerFolder${Uri.encodeComponent(g)}';
+}
+
 /// Mengubah isi kolom "gambar" menjadi alamat lengkap (atau null jika kosong).
 String? alamatGambar(String gambar) {
   final g = gambar.trim();
@@ -110,16 +126,31 @@ class DataService {
 
   static List<Bacaan> _parseBacaan(String teks) {
     final daftar = json.decode(teks) as List<dynamic>;
-    return daftar
-        .map((e) => Bacaan.fromJson(e as Map<String, dynamic>))
-        .toList();
+    // Satu bacaan yang rusak dilewati, tidak menggagalkan seluruh daftar.
+    final hasil = <Bacaan>[];
+    for (final e in daftar) {
+      try {
+        final b = Bacaan.fromJson(e as Map<String, dynamic>);
+        if (b.judul.isNotEmpty) {
+          hasil.add(b);
+        }
+      } catch (_) {}
+    }
+    return hasil;
   }
 
   static List<Artikel> _parseArtikel(String teks) {
     final daftar = json.decode(teks) as List<dynamic>;
-    return daftar
-        .map((e) => Artikel.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final hasil = <Artikel>[];
+    for (final e in daftar) {
+      try {
+        final a = Artikel.fromJson(e as Map<String, dynamic>);
+        if (a.judul.isNotEmpty) {
+          hasil.add(a);
+        }
+      } catch (_) {}
+    }
+    return hasil;
   }
 
   static String _kunciCache(String file) => 'cache_$file';

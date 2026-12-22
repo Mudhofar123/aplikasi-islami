@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models.dart';
+import '../services/banner_service.dart';
 import '../services/data_service.dart';
 import '../services/hijri_service.dart';
 import '../services/jadwal_service.dart';
@@ -354,14 +356,10 @@ class _LoncengState extends State<_Lonceng> {
   }
 }
 
-class _IsiSlide {
-  final String judul;
-  final String pil;
-
-  const _IsiSlide(this.judul, this.pil);
-}
-
 /// Banner geser di beranda (berganti sendiri tiap beberapa detik).
+///
+/// Isinya diatur lewat file banner.json di GitHub. Jika file itu kosong atau
+/// belum bisa dimuat, dipakai tiga banner bawaan.
 class BannerBeranda extends StatefulWidget {
   const BannerBeranda({super.key});
 
@@ -370,27 +368,61 @@ class BannerBeranda extends StatefulWidget {
 }
 
 class _BannerBerandaState extends State<BannerBeranda> {
-  static const List<_IsiSlide> _slide = [
-    _IsiSlide('Mari Tingkatkan\nAmal Ibadah', 'Menuju Ridha Allah SWT'),
-    _IsiSlide('Jaga Sholat\nTepat Waktu', 'Aktifkan pengingat sholat'),
-    _IsiSlide('Selamat Datang\ndi SORBANKU', 'Ansor Ranting Kunir'),
+  static const List<IsiBanner> _bawaan = [
+    IsiBanner(
+      judul: 'Mari Tingkatkan\nAmal Ibadah',
+      pil: 'Menuju Ridha Allah SWT',
+    ),
+    IsiBanner(
+      judul: 'Jaga Sholat\nTepat Waktu',
+      pil: 'Aktifkan pengingat sholat',
+    ),
+    IsiBanner(
+      judul: 'Selamat Datang\ndi SORBANKU',
+      pil: 'Ansor Ranting Kunir',
+    ),
   ];
 
   final PageController _pengendali = PageController();
   Timer? _timer;
   int _halaman = 0;
+  List<IsiBanner> _slide = _bawaan;
 
   @override
   void initState() {
     super.initState();
+    _muat();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_pengendali.hasClients) return;
+      if (!mounted || !_pengendali.hasClients || _slide.length < 2) return;
       final berikut = (_halaman + 1) % _slide.length;
       _pengendali.animateToPage(
         berikut,
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOut,
       );
+    });
+  }
+
+  Future<void> _muat() async {
+    final cache = await BannerService.muatCache();
+    if (!mounted) return;
+    if (cache.isNotEmpty) {
+      _pasang(cache);
+    }
+    final baru = await BannerService.segarkan();
+    if (!mounted || baru == null) return;
+    _pasang(baru.isEmpty ? _bawaan : baru);
+  }
+
+  void _pasang(List<IsiBanner> daftar) {
+    setState(() {
+      _slide = daftar;
+      if (_halaman >= daftar.length) {
+        _halaman = 0;
+        if (_pengendali.hasClients) {
+          _pengendali.jumpToPage(0);
+        }
+      }
     });
   }
 
@@ -416,29 +448,30 @@ class _BannerBerandaState extends State<BannerBeranda> {
               itemBuilder: (context, i) =>
                   _SlideBanner(isi: _slide[i], variasi: i),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 8,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _slide.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _halaman ? 14 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: i == _halaman
-                            ? Colors.white
-                            : const Color(0x99FFFFFF),
-                        borderRadius: BorderRadius.circular(4),
+            if (_slide.length > 1)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 8,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < _slide.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == _halaman ? 14 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: i == _halaman
+                              ? Colors.white
+                              : const Color(0x99FFFFFF),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -447,67 +480,146 @@ class _BannerBerandaState extends State<BannerBeranda> {
 }
 
 class _SlideBanner extends StatelessWidget {
-  final _IsiSlide isi;
+  final IsiBanner isi;
   final int variasi;
 
   const _SlideBanner({required this.isi, required this.variasi});
 
+  Future<void> _bukaTautan() async {
+    try {
+      await launchUrl(
+        Uri.parse(isi.tautan),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        CustomPaint(painter: _LatarBanner(variasi)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 26),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 11,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isi.judul,
-                      style: const TextStyle(
-                        fontFamily: 'serif',
-                        fontStyle: FontStyle.italic,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 24,
-                        height: 1.15,
-                        color: _hijauTua,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _hijauSedang,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Text(
-                        isi.pil,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+    final adaGambar = isi.gambar.isNotEmpty;
+    final alamat = alamatGambarBanner(isi.gambar);
+
+    Widget isiSlide;
+    if (adaGambar && alamat != null) {
+      // Banner buatan sendiri: gambar memenuhi banner. Selama gambar belum
+      // terunduh (atau gagal), tampil latar masjid bawaan.
+      isiSlide = Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _LatarBanner(variasi)),
+          Image.network(
+            alamat,
+            fit: BoxFit.cover,
+            errorBuilder: (context, galat, jejak) => const SizedBox.shrink(),
+          ),
+          if (isi.judul.isNotEmpty || isi.pil.isNotEmpty)
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x99000000)],
                 ),
               ),
-              const Spacer(flex: 8),
-            ],
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 26),
+              alignment: Alignment.bottomLeft,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (isi.judul.isNotEmpty)
+                    Text(
+                      isi.judul,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        height: 1.2,
+                      ),
+                    ),
+                  if (isi.pil.isNotEmpty)
+                    Text(
+                      isi.pil,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      );
+    } else {
+      // Banner bawaan: gambar masjid dengan tulisan.
+      isiSlide = Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _LatarBanner(variasi)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 26),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 11,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isi.judul.isNotEmpty)
+                        Text(
+                          isi.judul,
+                          style: const TextStyle(
+                            fontFamily: 'serif',
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                            height: 1.15,
+                            color: _hijauTua,
+                          ),
+                        ),
+                      if (isi.pil.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _hijauSedang,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Text(
+                            isi.pil,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Spacer(flex: 8),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      );
+    }
+
+    if (isi.tautan.isEmpty) {
+      return isiSlide;
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _bukaTautan,
+      child: isiSlide,
     );
   }
 }

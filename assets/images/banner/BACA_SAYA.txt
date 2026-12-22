@@ -1,0 +1,4 @@
+FOLDER GAMBAR BANNER
+Unggah gambar banner ke folder ini (assets/images/banner/).
+Ukuran disarankan: 1200 x 600 piksel (perbandingan 2:1), format JPG, di bawah 300 KB.
+Lihat PANDUAN_BANNER.txt.
