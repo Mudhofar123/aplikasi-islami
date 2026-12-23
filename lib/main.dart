@@ -10,6 +10,7 @@ import 'pages/splash_page.dart';
 import 'services/jadwal_service.dart';
 import 'services/lokasi_service.dart';
 import 'services/notifikasi_service.dart';
+import 'services/pembaruan_service.dart';
 import 'services/pengaturan_service.dart';
 
 Future<void> main() async {
@@ -89,6 +90,19 @@ class _HalamanUtamaState extends State<HalamanUtama>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _periksaPembaruan();
+  }
+
+  /// Memberi tahu jika ada versi aplikasi yang lebih baru di GitHub Releases.
+  Future<void> _periksaPembaruan() async {
+    await Future<void>.delayed(const Duration(seconds: 4));
+    if (!mounted) return;
+    final hasil = await PembaruanService.periksa();
+    final info = hasil.info;
+    if (!mounted || info == null) return;
+    if (await PembaruanService.sudahDitunda(info.build)) return;
+    if (!mounted) return;
+    await tampilkanDialogPembaruan(context, info);
   }
 
   @override

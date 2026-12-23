@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/pembaruan_service.dart';
 import 'agenda_page.dart';
 import 'bacaan_page.dart';
 import 'kiblat_page.dart';
@@ -73,7 +74,7 @@ class LainnyaPage extends StatelessWidget {
             onTap: () => showAboutDialog(
               context: context,
               applicationName: 'SORBANKU',
-              applicationVersion: '1.4.0',
+              applicationVersion: versiAplikasi,
               children: const [
                 Text(
                   'Aplikasi keislaman milik Ansor Ranting Kunir: bacaan '

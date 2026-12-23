@@ -4,6 +4,7 @@ import '../services/jadwal_service.dart';
 import '../suara_tersedia.dart';
 import '../services/lokasi_service.dart';
 import '../services/notifikasi_service.dart';
+import '../services/pembaruan_service.dart';
 import '../services/pengaturan_service.dart';
 import 'lokasi_ui.dart';
 
@@ -191,13 +192,23 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 const Divider(),
                 _judul(tema, 'Tentang'),
                 ListTile(
+                  leading: const Icon(Icons.system_update),
+                  title: const Text('Periksa pembaruan'),
+                  subtitle: Text(
+                    nomorBuild > 0
+                        ? 'Versi $versiAplikasi (build $nomorBuild)'
+                        : 'Versi $versiAplikasi',
+                  ),
+                  onTap: _periksaPembaruan,
+                ),
+                ListTile(
                   leading: const Icon(Icons.info_outline),
                   title: const Text('Tentang SORBANKU'),
                   subtitle: const Text('Ansor Ranting Kunir'),
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: 'SORBANKU',
-                    applicationVersion: '1.3.0',
+                    applicationVersion: versiAplikasi,
                     children: const [
                       Text(
                         'Aplikasi keislaman milik Ansor Ranting Kunir. '
@@ -209,6 +220,31 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ],
             ),
     );
+  }
+
+  Future<void> _periksaPembaruan() async {
+    final pesan = ScaffoldMessenger.of(context);
+    pesan.showSnackBar(
+      const SnackBar(content: Text('Memeriksa pembaruan...')),
+    );
+    final hasil = await PembaruanService.periksa();
+    if (!mounted) return;
+    pesan.hideCurrentSnackBar();
+    final info = hasil.info;
+    if (info != null) {
+      await tampilkanDialogPembaruan(context, info);
+      return;
+    }
+    String teks;
+    if (hasil.tidakDiketahui) {
+      teks = 'Pemeriksaan pembaruan hanya aktif pada aplikasi hasil build '
+          'terbaru dari GitHub.';
+    } else if (hasil.gagal) {
+      teks = 'Tidak bisa memeriksa pembaruan. Periksa koneksi internet.';
+    } else {
+      teks = 'Aplikasi sudah versi terbaru.';
+    }
+    pesan.showSnackBar(SnackBar(content: Text(teks)));
   }
 
   Widget _judul(ThemeData tema, String teks) {

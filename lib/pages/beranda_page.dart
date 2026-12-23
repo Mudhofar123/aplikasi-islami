@@ -71,12 +71,12 @@ class BerandaPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final menu = <_ItemMenu>[
       _ItemMenu(
-        'Tasbih Digital',
+        'Tasbih\nDigital',
         null,
         () => _buka(context, const TasbihPage()),
       ),
       _ItemMenu(
-        'Wirid & Doa',
+        'Wirid &\nDoa',
         Icons.menu_book_rounded,
         () => _buka(
           context,
@@ -90,17 +90,17 @@ class BerandaPage extends StatelessWidget {
         ),
       ),
       _ItemMenu(
-        'Jadwal Shalat',
+        'Jadwal\nShalat',
         Icons.access_time_rounded,
         () => _buka(context, const JadwalSholatPage()),
       ),
       _ItemMenu(
-        'Arah Kiblat',
+        'Arah\nKiblat',
         Icons.explore_rounded,
         () => _buka(context, const KiblatPage()),
       ),
       _ItemMenu(
-        'Tahlil & Yasin',
+        'Tahlil &\nYasin',
         Icons.auto_stories_rounded,
         () => _buka(
           context,
@@ -112,7 +112,7 @@ class BerandaPage extends StatelessWidget {
         ),
       ),
       _ItemMenu(
-        'Maulid & Qasidah',
+        'Maulid &\nQasidah',
         Icons.music_note_rounded,
         () => _buka(
           context,
@@ -133,12 +133,12 @@ class BerandaPage extends StatelessWidget {
         ),
       ),
       _ItemMenu(
-        'Pengumuman & Berita',
+        'Pengumuman\n& Berita',
         Icons.campaign_rounded,
         () => _buka(context, const PengumumanPage()),
       ),
       _ItemMenu(
-        'Video',
+        'Video\n',
         Icons.smart_display_rounded,
         () => _buka(context, const VideoPage()),
       ),
@@ -154,7 +154,7 @@ class BerandaPage extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   GridView.count(
                     crossAxisCount: 4,
@@ -734,16 +734,19 @@ class _KartuMenu extends StatelessWidget {
                 else
                   Icon(item.ikon, size: 38, color: warnaIkon),
                 const SizedBox(height: 8),
-                Text(
-                  item.nama,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.15,
-                    fontWeight: FontWeight.w600,
-                    color: warnaTeks,
+                // Nama ditulis dua baris; FittedBox mengecilkan sedikit jika
+                // terlalu lebar, sehingga kata tidak pernah terpotong.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.nama,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.15,
+                      fontWeight: FontWeight.w600,
+                      color: warnaTeks,
+                    ),
                   ),
                 ),
               ],
