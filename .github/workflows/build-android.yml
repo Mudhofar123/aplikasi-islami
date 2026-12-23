@@ -101,7 +101,7 @@ jobs:
       - name: Build APK
         run: |
           for i in 1 2 3 4 5; do
-            flutter build apk --release --build-number=${{ github.run_number }} && exit 0
+            flutter build apk --release --build-number=${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }} && exit 0
             echo "Build gagal (percobaan $i dari 5), menunggu lalu mencoba lagi..."
             sleep $((i * 60))
           done
@@ -129,13 +129,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk SORBANKU.apk
+          # Berkas versi.json dibaca aplikasi untuk memberi tahu ada pembaruan.
+          VERSI=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          printf '{"build": %s, "versi": "%s", "catatan": ""}\n' "${{ github.run_number }}" "$VERSI" > versi.json
+          cat versi.json
           gh release delete terbaru --repo "${{ github.repository }}" --yes --cleanup-tag || true
-          gh release create terbaru SORBANKU.apk \
+          gh release create terbaru SORBANKU.apk versi.json \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "SORBANKU - versi terbaru" \
             --notes "Aplikasi SORBANKU (Ansor Ranting Kunir). Unduh file SORBANKU.apk lalu pasang di HP Android. Dibuat otomatis pada $(date -u +%Y-%m-%d)." \
             --latest
+
 
 
 
