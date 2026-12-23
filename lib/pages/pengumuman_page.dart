@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/data_service.dart';
 import '../services/tanggal.dart';
+import 'aksi_konten.dart';
 import 'gambar_konten.dart';
 
 String _teksTanggal(Pengumuman p) {
@@ -218,7 +219,19 @@ class PengumumanDetailPage extends StatelessWidget {
     final tema = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(item.kategori)),
+      appBar: AppBar(
+        title: Text(item.kategori),
+        actions: [
+          TombolFavorit(
+            jenis: 'pengumuman',
+            id: item.id,
+            judul: item.judul,
+            sub: item.kategori,
+            data: () => item.toJson(),
+          ),
+          TombolBagikan(teks: () => teksBagikanPengumuman(item)),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

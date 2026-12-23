@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../services/pembaruan_service.dart';
 import 'agenda_page.dart';
 import 'bacaan_page.dart';
+import 'favorit_page.dart';
 import 'kiblat_page.dart';
+import 'profil_page.dart';
 import 'segera_hadir_page.dart';
 import 'video_page.dart';
 
@@ -16,6 +18,24 @@ class LainnyaPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Lainnya')),
       body: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.groups),
+            title: const Text('Profil Ranting'),
+            subtitle: const Text('Pengurus, alamat, dan kontak'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ProfilPage()),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.star),
+            title: const Text('Favorit'),
+            subtitle: const Text('Bacaan, artikel, dan pengumuman tersimpan'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FavoritPage()),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.menu_book),
             title: const Text('Semua bacaan'),

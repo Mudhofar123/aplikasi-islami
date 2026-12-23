@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import '../services/data_service.dart';
+import 'aksi_konten.dart';
 import 'teks_arab.dart';
 
 class BacaanPage extends StatefulWidget {
@@ -338,6 +339,14 @@ class _BacaanDetailPageState extends State<BacaanDetailPage> {
       appBar: AppBar(
         title: Text(_adaNavigasi ? b.kategori : b.judul),
         actions: [
+          TombolFavorit(
+            jenis: 'bacaan',
+            id: b.id,
+            judul: b.judul,
+            sub: b.kategori,
+            data: () => b.toJson(),
+          ),
+          TombolBagikan(teks: () => teksBagikanBacaan(b)),
           IconButton(
             tooltip: 'Pengaturan tampilan',
             icon: const Icon(Icons.text_fields),

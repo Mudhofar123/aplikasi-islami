@@ -15,12 +15,14 @@ import '../services/tanggal.dart';
 import 'agenda_page.dart';
 import 'bacaan_page.dart';
 import 'ikon_hias.dart';
+import 'favorit_page.dart';
 import 'jadwal_sholat_page.dart';
 import 'kiblat_page.dart';
 import 'lokasi_ui.dart';
 import 'lainnya_page.dart';
 import 'pencarian_page.dart';
 import 'pengumuman_page.dart';
+import 'profil_page.dart';
 import 'tasbih_page.dart';
 import 'video_page.dart';
 
@@ -214,21 +216,26 @@ class _KepalaBeranda extends StatelessWidget {
               );
               return Row(
                 children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProfilPage()),
                     ),
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stack) => const Icon(
-                        Icons.mosque,
-                        size: 36,
-                        color: _hijauTua,
+                    child: Container(
+                      width: 60,
+                      height: 60,
+                      padding: const EdgeInsets.all(5),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stack) => const Icon(
+                          Icons.mosque,
+                          size: 36,
+                          color: _hijauTua,
+                        ),
                       ),
                     ),
                   ),
@@ -237,13 +244,17 @@ class _KepalaBeranda extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'SORBANKU',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
+                        const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'SORBANKU',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
                           ),
                         ),
                         Text(
@@ -269,11 +280,28 @@ class _KepalaBeranda extends StatelessWidget {
                   ),
                   IconButton(
                     tooltip: 'Cari',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const PencarianPage()),
                     ),
                     icon: const Icon(
                       Icons.search_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Favorit',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const FavoritPage()),
+                    ),
+                    icon: const Icon(
+                      Icons.star_rounded,
                       color: Colors.white,
                       size: 28,
                     ),

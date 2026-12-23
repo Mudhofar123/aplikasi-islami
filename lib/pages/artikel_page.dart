@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../services/data_service.dart';
+import 'aksi_konten.dart';
 
 class ArtikelPage extends StatefulWidget {
   const ArtikelPage({super.key});
@@ -169,7 +170,19 @@ class ArtikelDetailPage extends StatelessWidget {
     final tema = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Artikel')),
+      appBar: AppBar(
+        title: const Text('Artikel'),
+        actions: [
+          TombolFavorit(
+            jenis: 'artikel',
+            id: artikel.id,
+            judul: artikel.judul,
+            sub: artikel.penulis,
+            data: () => artikel.toJson(),
+          ),
+          TombolBagikan(teks: () => teksBagikanArtikel(artikel)),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [

@@ -18,15 +18,25 @@ class Bacaan {
     this.catatan = '',
   });
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'judul': judul,
+        'kategori': kategori,
+        'arab': arab,
+        'latin': latin,
+        'terjemah': terjemah,
+        'catatan': catatan,
+      };
+
   factory Bacaan.fromJson(Map<String, dynamic> json) {
     return Bacaan(
-      id: json['id'] as String,
-      judul: json['judul'] as String,
-      kategori: json['kategori'] as String,
-      arab: json['arab'] as String,
-      latin: json['latin'] as String,
-      terjemah: json['terjemah'] as String,
-      catatan: (json['catatan'] as String?) ?? '',
+      id: (json['id'] ?? json['judul'] ?? '').toString(),
+      judul: (json['judul'] ?? '').toString(),
+      kategori: (json['kategori'] ?? 'Lainnya').toString(),
+      arab: (json['arab'] ?? '').toString(),
+      latin: (json['latin'] ?? '').toString(),
+      terjemah: (json['terjemah'] ?? '').toString(),
+      catatan: (json['catatan'] ?? '').toString(),
     );
   }
 }
@@ -53,15 +63,25 @@ class Artikel {
     this.gambar = '',
   });
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'judul': judul,
+        'penulis': penulis,
+        'tanggal': tanggal,
+        'ringkasan': ringkasan,
+        'isi': isi,
+        'gambar': gambar,
+      };
+
   factory Artikel.fromJson(Map<String, dynamic> json) {
     return Artikel(
-      id: json['id'] as String,
-      judul: json['judul'] as String,
-      penulis: json['penulis'] as String,
-      tanggal: json['tanggal'] as String,
-      ringkasan: json['ringkasan'] as String,
-      isi: json['isi'] as String,
-      gambar: ((json['gambar'] as String?) ?? '').trim(),
+      id: (json['id'] ?? json['judul'] ?? '').toString(),
+      judul: (json['judul'] ?? '').toString(),
+      penulis: (json['penulis'] ?? '').toString(),
+      tanggal: (json['tanggal'] ?? '').toString(),
+      ringkasan: (json['ringkasan'] ?? '').toString(),
+      isi: (json['isi'] ?? '').toString(),
+      gambar: (json['gambar'] ?? '').toString().trim(),
     );
   }
 }
@@ -141,6 +161,16 @@ class Pengumuman {
   });
 
   DateTime? get tanggalDate => bacaTanggal(tanggal);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'judul': judul,
+        'kategori': kategori,
+        'tanggal': tanggal,
+        'isi': isi,
+        'gambar': gambar,
+        'penting': penting,
+      };
 
   factory Pengumuman.fromJson(Map<String, dynamic> json) {
     return Pengumuman(

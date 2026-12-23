@@ -1,0 +1,19 @@
+{
+  "nama": "Ansor Ranting Kunir",
+  "tagline": "Gerakan Pemuda Ansor - Ranting Kunir",
+  "tentang": "Isi di sini sejarah singkat dan gambaran kegiatan Ansor Ranting Kunir. Ubah teks ini lewat file profil.json di GitHub.",
+  "visi": "Isi visi ranting di sini.",
+  "misi": [
+    "Isi misi pertama di sini.",
+    "Isi misi kedua di sini."
+  ],
+  "pengurus": [
+    { "jabatan": "Ketua", "nama": "(isi nama)" },
+    { "jabatan": "Wakil Ketua", "nama": "(isi nama)" },
+    { "jabatan": "Sekretaris", "nama": "(isi nama)" },
+    { "jabatan": "Bendahara", "nama": "(isi nama)" }
+  ],
+  "alamat": "",
+  "peta": "",
+  "kontak": []
+}
