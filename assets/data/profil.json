@@ -2,18 +2,20 @@
   "nama": "Ansor Ranting Kunir",
   "tagline": "Gerakan Pemuda Ansor - Ranting Kunir",
   "tentang": "Isi di sini sejarah singkat dan gambaran kegiatan Ansor Ranting Kunir. Ubah teks ini lewat file profil.json di GitHub.",
-  "visi": "Isi visi ranting di sini.",
+  "visi": "Mewujudkan Organisasi Yang Bermanfaat Bagi Umat.",
   "misi": [
-    "Isi misi pertama di sini.",
-    "Isi misi kedua di sini."
+    "Mendorong setiap anggota untuk ikut berpartisi aktif dalam organisasi sehingga bisa berdampak untuk umat.",
+    "Mewujudkan Tatakelola organisasi yang menyenangkan."
   ],
   "pengurus": [
-    { "jabatan": "Ketua", "nama": "(isi nama)" },
-    { "jabatan": "Wakil Ketua", "nama": "(isi nama)" },
-    { "jabatan": "Sekretaris", "nama": "(isi nama)" },
-    { "jabatan": "Bendahara", "nama": "(isi nama)" }
+    { "jabatan": "Ketua", "nama": "(AHMAD MUDHOFAR)" },
+    { "jabatan": "Wakil Ketua 1", "nama": "(WINARYO SULAIJAN)" },
+    { "jabatan": "Wakil Ketua 2", "nama": "(FAHRUR ROZI)" },
+    { "jabatan": "Ketua BANSER", "nama": "(AHMAD LATIF)" },
+    { "jabatan": "Sekretaris", "nama": "(ANDHI SUHERI)" },
+    { "jabatan": "Bendahara", "nama": "(RUSDIYONO)" }
   ],
-  "alamat": "",
-  "peta": "",
+  "alamat": "DESA KUNIR KEC. SULANG KAB. REMBANG",
+  "peta": "https://maps.app.goo.gl/79NroH4Cq8jenPar5",
   "kontak": []
 }
