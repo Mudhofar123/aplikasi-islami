@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Nama versi yang ditampilkan di aplikasi. Samakan dengan "version:" di
 /// pubspec.yaml setiap kali Anda menaikkan versi.
-const String versiAplikasi = '1.4.3';
+const String versiAplikasi = '1.4.5';
 
 /// Nomor build aplikasi ini. Diisi otomatis oleh GitHub saat membuat APK
 /// (--dart-define=BUILD_NUMBER=...). Nilai 0 berarti tidak diketahui.

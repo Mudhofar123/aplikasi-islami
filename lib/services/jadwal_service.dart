@@ -17,6 +17,21 @@ const List<String> namaSholat = [
   'Isya',
 ];
 
+/// Ihtiyat (waktu pengaman): menit yang ditambahkan pada lima waktu sholat
+/// agar sama dengan jadwal Kemenag RI dan NU Online. Ubah angka ini jika
+/// jadwal masih berbeda.
+const int ihtiyatMenit = 1;
+
+/// Menambah menit pada jam "HH:mm".
+String _geserJam(String jam, int menit) {
+  final bagian = jam.split(':');
+  final total = int.parse(bagian[0]) * 60 + int.parse(bagian[1]) + menit;
+  final m = ((total % 1440) + 1440) % 1440;
+  final h = m ~/ 60;
+  final mm = m % 60;
+  return '${h < 10 ? '0' : ''}$h:${mm < 10 ? '0' : ''}$mm';
+}
+
 /// Jadwal sholat satu hari. Jam berupa teks "HH:mm" menurut zona waktu kota.
 class HariJadwal {
   final int tahun;
@@ -42,6 +57,26 @@ class HariJadwal {
     required this.isya,
     required this.zona,
   });
+
+  /// Salinan jadwal dengan lima waktu sholat digeser [menit] menit.
+  /// Waktu terbit tidak diubah.
+  HariJadwal geser(int menit) {
+    if (menit == 0) {
+      return this;
+    }
+    return HariJadwal(
+      tahun: tahun,
+      bulan: bulan,
+      hari: hari,
+      subuh: _geserJam(subuh, menit),
+      terbit: terbit,
+      dzuhur: _geserJam(dzuhur, menit),
+      ashar: _geserJam(ashar, menit),
+      maghrib: _geserJam(maghrib, menit),
+      isya: _geserJam(isya, menit),
+      zona: zona,
+    );
+  }
 
   /// Lima waktu sholat, urutannya sama dengan [namaSholat].
   List<String> get waktuSholat => [subuh, dzuhur, ashar, maghrib, isya];
@@ -116,9 +151,21 @@ class JadwalService {
   static String _kunci(LokasiSholat lokasi, int tahun, int bulan) =>
       'jadwal2_${lokasi.kunci}_${tahun}_$bulan';
 
-  /// Jadwal satu bulan. Memakai salinan di HP jika ada, kecuali [paksa] true.
-  /// Jika unduhan gagal tetapi salinan lama ada, salinan lama dipakai.
+  /// Jadwal satu bulan dengan ihtiyat sudah ditambahkan.
   static Future<List<HariJadwal>> ambilBulan(
+    LokasiSholat lokasi,
+    int tahun,
+    int bulan, {
+    bool paksa = false,
+  }) async {
+    final mentah = await _ambilBulanMentah(lokasi, tahun, bulan, paksa: paksa);
+    return mentah.map((h) => h.geser(ihtiyatMenit)).toList();
+  }
+
+  /// Jadwal satu bulan apa adanya dari Aladhan. Memakai salinan di HP jika
+  /// ada, kecuali [paksa] true. Jika unduhan gagal tetapi salinan lama ada,
+  /// salinan lama dipakai.
+  static Future<List<HariJadwal>> _ambilBulanMentah(
     LokasiSholat lokasi,
     int tahun,
     int bulan, {
